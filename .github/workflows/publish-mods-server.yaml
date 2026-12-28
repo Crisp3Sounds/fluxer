@@ -110,7 +110,10 @@ jobs:
           BUNDLE_LOCAL_ASSETS: "true"
         run: pnpm --filter fluxer_app build
 
+      # The highest quality takes many minutes for a few percent.
       - name: Compress the web app
+        env:
+          PRECOMPRESS_BROTLI_QUALITY: "9"
         run: |
           command -v brotli > /dev/null || { sudo apt-get update && sudo apt-get install -y brotli; }
           fluxer_app_proxy/scripts/precompress_assets.sh fluxer_app/dist
