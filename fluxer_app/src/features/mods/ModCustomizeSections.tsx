@@ -252,6 +252,13 @@ export const ModLookSection: React.FC = observer(() => {
 			data-flx="mods.mod-customize-sections.mod-look-section.settings-section"
 		>
 			<div className={rowStyles.stack} data-flx="mods.mod-customize-sections.mod-look-section.stack">
+				<Switch
+					label="Phone look"
+					description="On phones: bigger rows, a clearer bottom bar and a star chart. Without a theme, it also uses the Orbital Runner colors."
+					value={settings.phoneLook}
+					onChange={(phoneLook) => Mods.update({phoneLook})}
+					data-flx="mods.mod-customize-sections.mod-look-section.switch.phone-look"
+				/>
 				<ColorPickerField
 					label="Accent color"
 					description={

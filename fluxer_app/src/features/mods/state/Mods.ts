@@ -49,6 +49,7 @@ interface ModSettings {
 	wallpaperBlur: number;
 	accentColor: number | null;
 	screenEffect: ScreenEffect;
+	phoneLook: boolean;
 	libraryRevision: number;
 }
 
@@ -75,6 +76,7 @@ const DEFAULT_SETTINGS: ModSettings = {
 	wallpaperBlur: 0,
 	accentColor: null,
 	screenEffect: 'none',
+	phoneLook: true,
 	libraryRevision: 0,
 };
 
@@ -132,6 +134,7 @@ function readSettings(): ModSettings {
 			wallpaperBlur: readNumber(parsed.wallpaperBlur, 0, 24),
 			accentColor: typeof parsed.accentColor === 'number' ? readNumber(parsed.accentColor, 0, 0xffffff) : null,
 			screenEffect: readScreenEffect(parsed.screenEffect),
+			phoneLook: readBoolean(parsed.phoneLook, true),
 			libraryRevision: typeof parsed.libraryRevision === 'number' ? parsed.libraryRevision : 0,
 		};
 	} catch (error) {
