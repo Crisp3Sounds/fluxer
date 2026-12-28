@@ -754,7 +754,7 @@ fn configure_windows_arm64_msvc_cc(command: CommandSpec) -> CommandSpec {
         .env("CRATE_CC_NO_DEFAULTS", "1")
         .env(
             "CFLAGS_aarch64_pc_windows_msvc",
-            "--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1",
+            "--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1 -DOPUS_ARM_MAY_HAVE_NEON_INTR",
         )
 }
 
