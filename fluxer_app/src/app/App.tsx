@@ -36,6 +36,7 @@ import ModBuilds from '@app/features/mods/builds/ModBuilds';
 import InterfaceSounds from '@app/features/mods/engine/InterfaceSounds';
 import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
 import {ModScreenEffect} from '@app/features/mods/ModVisuals';
+import {PHONE_LAYOUT_CSS, phoneThemeCss} from '@app/features/mods/phone/PhoneLook';
 import Mods from '@app/features/mods/state/Mods';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import {Outlet, RouterProvider} from '@app/features/platform/components/router/RouterReact';
@@ -237,9 +238,19 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	});
 	useInstanceCustomCss(instanceBrandStyle.customCss, getInstanceCssOrigins());
 	const userCssApplied = !ThemeSettingsState.customCssOff;
+	const phoneLook = MobileLayout.enabled && !isAuthLayout && Mods.settings.phoneLook;
+	const hasTheme = Boolean(Mods.themeCss || ThemeProfile.activeThemeCss || ThemeProfile.customThemeCss);
 	useCustomThemeStyle({
 		enabledThemeCss: userCssApplied
-			? [Mods.themeCss, Mods.accentCss, ThemeProfile.activeThemeCss].filter(Boolean).join('\n\n')
+			? [
+					Mods.themeCss,
+					phoneLook ? phoneThemeCss(hasTheme, Theme.effectiveTheme === 'light') : '',
+					Mods.accentCss,
+					ThemeProfile.activeThemeCss,
+					phoneLook ? PHONE_LAYOUT_CSS : '',
+				]
+					.filter(Boolean)
+					.join('\n\n')
 			: null,
 		customThemeCss: userCssApplied ? ThemeProfile.customThemeCss : null,
 		themeLibraryAssets: ThemeLibrary.assets,

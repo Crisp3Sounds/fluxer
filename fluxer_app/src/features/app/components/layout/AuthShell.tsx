@@ -9,6 +9,7 @@ import {runtimeConfigSnapshotsAreSameInstance} from '@app/features/app/state/Ins
 import {useSetLayoutVariant} from '@app/features/app/state/LayoutVariantContext';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigSnapshot';
+import {syncThemeColorMeta} from '@app/features/app/state/RuntimeDocumentBranding';
 import {AuthBackground} from '@app/features/auth/flow/AuthBackground';
 import {AuthHeroShapes} from '@app/features/auth/flow/AuthHeroShapes';
 import {type AuthBrand, resolveAuthBrand} from '@app/features/auth/InstanceBranding';
@@ -73,6 +74,7 @@ export function AuthShell({
 		document.documentElement.classList.add('auth-page');
 		return () => {
 			document.documentElement.classList.remove('auth-page');
+			syncThemeColorMeta();
 		};
 	}, []);
 	const chrome = (
