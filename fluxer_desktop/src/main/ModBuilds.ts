@@ -37,7 +37,7 @@ let installing = false;
 let startDeadline: NodeJS.Timeout | null = null;
 const buildLists = new Map<string, {readonly at: number; readonly builds: Array<ModBuild>}>();
 
-export const MOD_BUILDS_HOME = parseModBuildsRepo(process.env.FLUXER_MOD_BUILDS_REPO ?? '') ?? DEFAULT_HOME;
+const MOD_BUILDS_HOME = parseModBuildsRepo(process.env.FLUXER_MOD_BUILDS_REPO ?? '') ?? DEFAULT_HOME;
 
 function builtInRendererRoot(): string {
 	return resolveAsarUnpackedPath(path.join(app.getAppPath(), 'dist', 'renderer'));
