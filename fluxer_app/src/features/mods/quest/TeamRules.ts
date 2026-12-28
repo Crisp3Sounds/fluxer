@@ -21,7 +21,7 @@ import {
 	monsterOn,
 } from '@app/features/mods/quest/QuestRules';
 
-export const TEAM_MODES = ['party', 'raid'] as const;
+export const TEAM_MODES = ['patrol', 'party', 'raid'] as const;
 export type TeamMode = (typeof TEAM_MODES)[number];
 export const DIFFICULTIES = ['normal', 'heroic', 'mythic'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -37,13 +37,22 @@ interface ModeInfo {
 }
 
 export const MODE_INFO: Record<TeamMode, ModeInfo> = {
+	patrol: {
+		name: 'Patrol',
+		hint: 'Three quick rooms, made for doing again and again.',
+		least: 2,
+		most: 6,
+		stages: 3,
+		energy: 0,
+		xp: 50,
+	},
 	party: {
 		name: 'Party',
 		hint: 'Four rooms, the last one with a boss.',
 		least: 2,
 		most: 4,
 		stages: 4,
-		energy: 1,
+		energy: 0,
 		xp: 90,
 	},
 	raid: {
@@ -52,15 +61,15 @@ export const MODE_INFO: Record<TeamMode, ModeInfo> = {
 		least: 2,
 		most: 10,
 		stages: 1,
-		energy: 3,
+		energy: 1,
 		xp: 260,
 	},
 };
 
 export const DIFFICULTY_INFO: Record<Difficulty, {name: string; health: number; power: number; xp: number}> = {
-	normal: {name: 'Normal', health: 1, power: 1, xp: 1},
-	heroic: {name: 'Heroic', health: 1.3, power: 1.3, xp: 1.6},
-	mythic: {name: 'Mythic', health: 1.6, power: 1.65, xp: 2.5},
+	normal: {name: 'Normal', health: 0.8, power: 0.75, xp: 1},
+	heroic: {name: 'Heroic', health: 1.05, power: 1.05, xp: 1.6},
+	mythic: {name: 'Mythic', health: 1.4, power: 1.45, xp: 2.5},
 };
 
 export const CLAN_MATE_BONUS = 1.25;
@@ -116,9 +125,12 @@ export interface TeamRun {
 	log: string;
 }
 
-const PARTY_ROOM_ROUNDS = 3.6;
-const PARTY_BOSS_ROUNDS = 6.5;
-const RAID_ROUNDS = 13;
+/** How many rounds of plain hits an enemy lasts: in a usual room, and as the boss of the last one. */
+const ROUNDS: Record<TeamMode, {room: number; boss: number}> = {
+	patrol: {room: 1.8, boss: 3.2},
+	party: {room: 3.6, boss: 6.5},
+	raid: {room: 0, boss: 13},
+};
 const HELPER_ROUNDS = 1.6;
 const HELPER_CALLS = 2;
 const HELPER_DAMAGE = 0.07;
@@ -211,8 +223,7 @@ function meetEnemy(run: TeamRun): TeamRun {
 	const isBoss = isBossStage(run);
 	const trait = run.mode === 'raid' ? null : rollTrait(run.seed + run.stage * 31);
 	const difficulty = DIFFICULTY_INFO[run.difficulty];
-	let rounds = isBoss ? PARTY_BOSS_ROUNDS : PARTY_ROOM_ROUNDS;
-	if (run.mode === 'raid') rounds = RAID_ROUNDS;
+	const rounds = ROUNDS[run.mode][isBoss ? 'boss' : 'room'];
 	const power = sum(run.fighters.map(({strength}) => usualPower(strength)));
 	const maxHealth = Math.round(power * rounds * difficulty.health * (trait === null ? 1 : TRAIT_INFO[trait].health));
 	const look = 1 + Math.floor(random() * 997);

@@ -85,7 +85,9 @@ const KIND_LABELS: Record<InterfaceSoundKind, string> = {
 };
 
 function formatSize(bytes: number): string {
-	return bytes < MEGABYTE / 10 ? `${Math.max(1, Math.round(bytes / 1024))}\u00a0KB` : `${(bytes / MEGABYTE).toFixed(1)}\u00a0MB`;
+	return bytes < MEGABYTE / 10
+		? `${Math.max(1, Math.round(bytes / 1024))}\u00a0KB`
+		: `${(bytes / MEGABYTE).toFixed(1)}\u00a0MB`;
 }
 
 /** Plays one picked file at a time, so a sound can be checked before it goes into the mod. */

@@ -32,6 +32,7 @@ import {
 	POND,
 	WORLD_WIDTH,
 } from '@app/features/mods/garden/GardenModel';
+import {NEW_FLOWER_XP, PLANT_XP} from '@app/features/mods/quest/MinigameXp';
 import Progress from '@app/features/mods/quest/Progress';
 
 /** World units from the back of the hillside to the front, and of bare earth below it. */
@@ -1073,6 +1074,7 @@ export class GardenWorld {
 			if (!plant) continue;
 			this.audio.sing(plant.kind, plant.seed, 0.06, 0);
 			Progress.noteDeed('plants');
+			Progress.noteGame('garden', PLANT_XP);
 		}
 		this.tosses = this.tosses.filter((toss) => toss.progress < 1);
 	}
@@ -1220,7 +1222,8 @@ export class GardenWorld {
 		const [mother, father] = [first.plant, second.plant].map(({kind, cross}) => ({kind, name: cross?.name ?? null}));
 		if (!mother || !father) return;
 		const kind = Math.random() < 0.5 ? first.plant.kind : second.plant.kind;
-		CallGarden.addPlant(kind, x, z, '', crossGenes(first.genes, second.genes, [mother, father]));
+		const crossed = CallGarden.addPlant(kind, x, z, '', crossGenes(first.genes, second.genes, [mother, father]));
+		if (crossed) Progress.noteGame('garden', NEW_FLOWER_XP);
 	}
 
 	private sharePose(seconds: number): void {

@@ -142,6 +142,19 @@ class TeamGame {
 		this.forgetRun();
 	}
 
+	/** Another round of what you just finished, with whoever wants to. Joins a friend who was faster. */
+	again(): void {
+		const {run} = this;
+		if (!run || !this.isOver(run)) return;
+		const teammates = new Set(run.fighters.map(({id}) => id));
+		const lobby = this.openLobbies.find(
+			({mode, difficulty, hostId}) => mode === run.mode && difficulty === run.difficulty && teammates.has(hostId),
+		);
+		this.leave();
+		if (lobby) this.join(lobby.id);
+		else this.create(run.mode, run.difficulty);
+	}
+
 	begin(): void {
 		const {run} = this;
 		if (!run || !this.isHost || run.phase !== 'lobby') return;

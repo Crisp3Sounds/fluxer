@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {OUTINGS, type Outing} from '@app/features/mods/quest/AdventureRules';
 import {ENEMY_TRAITS} from '@app/features/mods/quest/EnemyTraits';
 import {DEEDS, type DeedCounts, NO_DEEDS} from '@app/features/mods/quest/LevelRules';
+import {type GameXp, MINIGAME_IDS} from '@app/features/mods/quest/MinigameXp';
 import {MASTER_PRESTIGE} from '@app/features/mods/quest/PrestigeRules';
 import {
 	type Fight,
@@ -18,14 +20,17 @@ import {
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 export const MAX_ENERGY = 20;
-const FIRST_ENERGY = 5;
+/** Energy also comes back by itself, one for every one of these. */
+export const ENERGY_MS = 3 * 60_000;
+const FIRST_ENERGY = 10;
 
 export interface ProgressState {
 	xp: number;
 	/** How often you started over at the top. See PrestigeRules. */
 	prestige: number;
-	/** Fights cost one each. Messages and time in calls bring it back. */
+	/** Tower fights cost one each. Time, messages and calls bring it back. */
 	energy: number;
+	energyAt: number;
 	callMinutes: number;
 	lastMessageId: string;
 	lastMessageAt: number;
@@ -35,13 +40,23 @@ export interface ProgressState {
 	fight: Fight | null;
 	/** The call bosses you already got XP for. */
 	bosses: ReadonlyArray<string>;
+	coins: number;
+	materials: number;
+	chests: number;
+	/** When each outing can be done again. */
+	readyAt: Readonly<Record<Outing, number>>;
+	/** XP from each minigame on the day that `counts` is about. */
+	gameXp: GameXp;
 }
+
+const ALL_READY: Record<Outing, number> = {hunt: 0, gather: 0, adventure: 0, daily: 0};
 
 export function newProgress(): ProgressState {
 	return {
 		xp: 0,
 		prestige: 0,
 		energy: FIRST_ENERGY,
+		energyAt: 0,
 		callMinutes: 0,
 		lastMessageId: '',
 		lastMessageAt: 0,
@@ -50,6 +65,11 @@ export function newProgress(): ProgressState {
 		hero: null,
 		fight: null,
 		bosses: [],
+		coins: 0,
+		materials: 0,
+		chests: 0,
+		readyAt: ALL_READY,
+		gameXp: {},
 	};
 }
 
@@ -96,10 +116,13 @@ export function parseProgress(value: unknown): ProgressState {
 	if (!isRecord(value)) return fresh;
 	const counts = isRecord(value.counts) ? value.counts : {};
 	const hero = parseHero(value.hero);
+	const readyAt = isRecord(value.readyAt) ? value.readyAt : {};
+	const gameXp = isRecord(value.gameXp) ? value.gameXp : {};
 	return {
 		xp: whole(value.xp, 0),
 		prestige: whole(value.prestige, 0, MASTER_PRESTIGE),
 		energy: whole(value.energy, fresh.energy, MAX_ENERGY),
+		energyAt: whole(value.energyAt, 0, Date.now()),
 		callMinutes: whole(value.callMinutes, 0),
 		lastMessageId: typeof value.lastMessageId === 'string' ? value.lastMessageId : '',
 		lastMessageAt: whole(value.lastMessageAt, 0, Date.now()),
@@ -108,5 +131,10 @@ export function parseProgress(value: unknown): ProgressState {
 		hero,
 		fight: hero ? parseFight(value.fight) : null,
 		bosses: Array.isArray(value.bosses) ? value.bosses.filter((key) => typeof key === 'string') : [],
+		coins: whole(value.coins, 0),
+		materials: whole(value.materials, 0),
+		chests: whole(value.chests, 0),
+		readyAt: Object.fromEntries(OUTINGS.map((outing) => [outing, whole(readyAt[outing], 0)])) as Record<Outing, number>,
+		gameXp: Object.fromEntries(MINIGAME_IDS.map((game) => [game, whole(gameXp[game], 0)])),
 	};
 }

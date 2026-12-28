@@ -49,8 +49,6 @@ interface ModSettings {
 	wallpaperBlur: number;
 	accentColor: number | null;
 	screenEffect: ScreenEffect;
-	parallax: boolean;
-	cursorLight: boolean;
 	libraryRevision: number;
 }
 
@@ -77,8 +75,6 @@ const DEFAULT_SETTINGS: ModSettings = {
 	wallpaperBlur: 0,
 	accentColor: null,
 	screenEffect: 'none',
-	parallax: true,
-	cursorLight: true,
 	libraryRevision: 0,
 };
 
@@ -136,8 +132,6 @@ function readSettings(): ModSettings {
 			wallpaperBlur: readNumber(parsed.wallpaperBlur, 0, 24),
 			accentColor: typeof parsed.accentColor === 'number' ? readNumber(parsed.accentColor, 0, 0xffffff) : null,
 			screenEffect: readScreenEffect(parsed.screenEffect),
-			parallax: readBoolean(parsed.parallax, true),
-			cursorLight: readBoolean(parsed.cursorLight, true),
 			libraryRevision: typeof parsed.libraryRevision === 'number' ? parsed.libraryRevision : 0,
 		};
 	} catch (error) {
@@ -151,6 +145,10 @@ class Mods {
 	importedMods: Array<Mod> = [];
 	ownTracks: Array<ModTrack> = [];
 	assets: Array<ModAsset> = [];
+	/** Songs from the music server that are lined up to play. */
+	queue: Array<ModTrack> = [];
+	/** Keeps the music going in a call, because others are listening too. */
+	playsInCalls = false;
 	loadFailed = false;
 	private soundUrls = new Map<string, string>();
 	private started = false;
@@ -162,6 +160,7 @@ class Mods {
 				importedMods: observableRef,
 				ownTracks: observableRef,
 				assets: observableRef,
+				queue: observableRef,
 				settings: observableRef,
 				soundUrls: false,
 				started: false,
@@ -188,15 +187,22 @@ class Mods {
 	}
 
 	get currentTrack(): ModTrack | null {
-		return this.tracks.find((track) => track.id === this.settings.currentTrackId) ?? this.tracks[0] ?? null;
+		const all = [...this.tracks, ...this.queue];
+		return all.find((track) => track.id === this.settings.currentTrackId) ?? all[0] ?? null;
+	}
+
+	/** What plays one after another: the songs from the music server, or the music from mods. */
+	get playlist(): Array<ModTrack> {
+		const {currentTrack, queue} = this;
+		return currentTrack && queue.includes(currentTrack) ? queue : this.tracks;
+	}
+
+	get nextTrack(): ModTrack | null {
+		return this.trackAfter(1);
 	}
 
 	get themeCss(): string {
 		return this.settings.parts.theme ? (this.activeMod?.themeCss ?? '') : '';
-	}
-
-	get hasScene(): boolean {
-		return this.settings.parts.theme && this.activeMod?.hasScene === true;
 	}
 
 	get accentCss(): string {
@@ -261,7 +267,9 @@ class Mods {
 	setActiveMod(id: string | null): void {
 		const mod = this.mods.find((candidate) => candidate.id === id) ?? null;
 		const firstTrack = this.settings.parts.music ? mod?.tracks[0] : undefined;
-		const wasPlayingOwnTrack = this.ownTracks.some((track) => track.id === this.settings.currentTrackId);
+		const wasPlayingOwnTrack = [...this.ownTracks, ...this.queue].some(
+			(track) => track.id === this.settings.currentTrackId,
+		);
 		this.update({
 			activeModId: mod?.id ?? null,
 			...(firstTrack
@@ -279,10 +287,29 @@ class Mods {
 	}
 
 	skip(): void {
-		const current = this.currentTrack;
-		if (!current) return;
-		const next = this.tracks[(this.tracks.indexOf(current) + 1) % this.tracks.length];
+		const next = this.nextTrack;
 		if (next) this.update({currentTrackId: next.id});
+	}
+
+	goBack(): void {
+		const previous = this.trackAfter(-1);
+		if (previous) this.update({currentTrackId: previous.id});
+	}
+
+	setQueue(tracks: Array<ModTrack>): void {
+		const wasPlayingQueue = this.queue.some((track) => track.id === this.settings.currentTrackId);
+		this.queue = tracks;
+		if (wasPlayingQueue && tracks.length === 0) this.update({currentTrackId: null, musicPlaying: false});
+	}
+
+	setPlaysInCalls(playsInCalls: boolean): void {
+		this.playsInCalls = playsInCalls;
+	}
+
+	private trackAfter(steps: number): ModTrack | null {
+		const {currentTrack, playlist} = this;
+		if (!currentTrack) return null;
+		return playlist[(playlist.indexOf(currentTrack) + steps + playlist.length) % playlist.length] ?? null;
 	}
 
 	async importMod(file: File): Promise<Mod> {

@@ -14,7 +14,8 @@ interface CallLinkListener {
 	onOpen: () => void;
 	onClose: () => void;
 	/** The sender is who the call says it is, not who the message claims to be from. */
-	onMessage: (message: unknown, senderId: string) => void;
+	onMessage: (message: unknown, senderId: string, identity: string) => void;
+	onBytes?: (bytes: Uint8Array, identity: string) => void;
 }
 
 /** Everyone who is in the call right now, whether they play or not. */
@@ -44,13 +45,36 @@ export class CallLink {
 		};
 	}
 
-	send(message: Record<string, unknown>): void {
+	/** Goes to everyone in the call, or only to the participants with these identities. */
+	send(message: Record<string, unknown>, identities?: Array<string>): void {
+		void this.publish(new TextEncoder().encode(JSON.stringify(message)), this.topic, identities);
+	}
+
+	/** Settles once the call can take more. */
+	async sendBytes(bytes: Uint8Array<ArrayBuffer>, identities: Array<string>): Promise<void> {
+		await this.publish(bytes, this.bytesTopic, identities);
+	}
+
+	private get bytesTopic(): string {
+		return `${this.topic}:bytes`;
+	}
+
+	private async publish(
+		payload: Uint8Array<ArrayBuffer>,
+		topic: string,
+		destinationIdentities?: Array<string>,
+	): Promise<void> {
 		const {room} = this;
 		if (!room || !this.isOpen) return;
-		const payload = new TextEncoder().encode(JSON.stringify(message));
-		room.localParticipant.publishData(payload, {reliable: true, topic: this.topic}).catch((error: unknown) => {
-			logger.debug('Failed to send a message to the call', {topic: this.topic, error});
-		});
+		try {
+			await room.localParticipant.publishData(payload, {
+				reliable: true,
+				topic,
+				...(destinationIdentities && {destinationIdentities}),
+			});
+		} catch (error) {
+			logger.debug('Failed to send a message to the call', {topic, error});
+		}
 	}
 
 	private followCall(): void {
@@ -70,11 +94,17 @@ export class CallLink {
 		}
 		if (!room || isNonSfuRoom(room)) return;
 		const receive = (payload: Uint8Array, sender?: {identity: string}, _kind?: unknown, topic?: string): void => {
-			if (topic !== this.topic || payload.length > LONGEST_MESSAGE) return;
-			const {userId} = parseVoiceParticipantIdentity(sender?.identity ?? '');
+			const isBytes = topic === this.bytesTopic;
+			if ((topic !== this.topic && !isBytes) || payload.length > LONGEST_MESSAGE) return;
+			const identity = sender?.identity ?? '';
+			const {userId} = parseVoiceParticipantIdentity(identity);
 			if (!userId) return;
+			if (isBytes) {
+				this.listener.onBytes?.(payload, identity);
+				return;
+			}
 			try {
-				this.listener.onMessage(JSON.parse(new TextDecoder().decode(payload)), userId);
+				this.listener.onMessage(JSON.parse(new TextDecoder().decode(payload)), userId, identity);
 			} catch (error) {
 				logger.debug('Ignored a message from the call', {topic: this.topic, error});
 			}

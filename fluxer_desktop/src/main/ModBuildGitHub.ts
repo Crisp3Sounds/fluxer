@@ -109,7 +109,7 @@ function readBuild(repo: string, value: unknown): ModBuild | null {
 	};
 }
 
-export function modBuildId(repo: string, version: string): string {
+function modBuildId(repo: string, version: string): string {
 	return `${repo.toLowerCase()}@${version}`;
 }
 

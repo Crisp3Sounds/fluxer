@@ -138,14 +138,14 @@ const Gathering = observer(function Gathering() {
 								onClick={() => TeamGame.create(mode, difficulty)}
 								data-flx="mods.quest.team-card.button.create"
 							>
-								{`Start a ${name.toLowerCase()} (${cost} energy)`}
+								{cost > 0 ? `Start a ${name.toLowerCase()} (${cost} energy)` : `Start a ${name.toLowerCase()}`}
 							</Button>
 						</div>
 					);
 				})}
 			</div>
 			<p className={styles.muted} data-flx="mods.quest.team-card.energy">
-				{`You have ${energy} energy. Fighting beside someone from your clan is worth 25% more XP.`}
+				{`Patrols and parties are free, so do as many as you like. A raid uses 1 of your ${energy} energy. Fighting beside someone from your clan is worth 25% more XP.`}
 			</p>
 			<Players data-flx="mods.quest.team-card.players-list" />
 		</>
@@ -331,7 +331,16 @@ const Outcome = observer(function Outcome({run}: {run: TeamRun}) {
 			<p data-flx="mods.quest.team-card.outcome-log">{run.log}</p>
 			<p data-flx="mods.quest.team-card.outcome-prize">{reward}</p>
 			<div className={styles.actions} data-flx="mods.quest.team-card.outcome-actions">
-				<Button variant="primary" small onClick={TeamGame.leave} data-flx="mods.quest.team-card.button.done">
+				<Button
+					variant="primary"
+					small
+					disabled={Progress.state.energy < MODE_INFO[run.mode].energy}
+					onClick={TeamGame.again}
+					data-flx="mods.quest.team-card.button.again"
+				>
+					Go again
+				</Button>
+				<Button variant="secondary" small onClick={TeamGame.leave} data-flx="mods.quest.team-card.button.done">
 					Done
 				</Button>
 			</div>
@@ -341,11 +350,11 @@ const Outcome = observer(function Outcome({run}: {run: TeamRun}) {
 
 export const TeamCard = observer(function TeamCard() {
 	const {run, isShared} = TeamGame;
-	let title = 'Parties and raids';
+	let title = 'Fight together';
 	if (run)
 		title =
-			run.mode === 'party' && run.enemy
-				? `${runTitle(run)}: room ${run.stage + 1} of ${MODE_INFO.party.stages}`
+			MODE_INFO[run.mode].stages > 1 && run.enemy
+				? `${runTitle(run)}: room ${run.stage + 1} of ${MODE_INFO[run.mode].stages}`
 				: runTitle(run);
 	return (
 		<section className={styles.card} data-flx="mods.quest.team-card.card">

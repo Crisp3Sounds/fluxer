@@ -2,11 +2,13 @@
 
 import type {AmbientPresetName} from '@app/features/mods/engine/AmbientEngine';
 import type {InterfaceSoundKind, InterfaceSoundPreset} from '@app/features/mods/engine/InterfaceSoundPresets';
+import type {Song} from '@app/features/mods/music/SubsonicClient';
 import type {SoundType} from '@app/features/notification/utils/SoundUtils';
 
 export type ModTrackSource =
 	| {kind: 'file'; blob: Blob}
 	| {kind: 'url'; url: string}
+	| {kind: 'server'; song: Song}
 	| {kind: 'generated'; preset: AmbientPresetName};
 
 export interface ModTrack {
@@ -45,8 +47,6 @@ export interface Mod {
 	typing?: InterfaceSoundSet;
 	clicks?: InterfaceSoundSet;
 	wallpaper?: Blob;
-	/** The theme draws layers behind the app that shift with the mouse. */
-	hasScene?: boolean;
 	builtIn: boolean;
 }
 

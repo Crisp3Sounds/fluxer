@@ -1,0 +1,268 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.panel,
+.library {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.panel {
+	padding-block: var(--spacing-2) var(--spacing-4);
+	color: var(--text-primary);
+}
+
+.panel p,
+.panel h3 {
+	margin: 0;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+	padding: var(--spacing-4);
+	border-radius: var(--radius-lg);
+	background-color: var(--background-secondary-alt);
+}
+
+.title {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.muted {
+	font-size: 0.8125rem;
+	font-weight: 400;
+	color: var(--text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.steps {
+	margin: 0;
+	padding-inline-start: 1.25rem;
+	line-height: 1.5;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+}
+
+.problem {
+	color: var(--status-danger);
+}
+
+.clip {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cover {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 2.5rem;
+	aspect-ratio: 1;
+	overflow: hidden;
+	border-radius: var(--radius-md);
+	background-color: var(--background-modifier-accent);
+	color: var(--text-secondary);
+}
+
+.cover img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.bigCover {
+	width: 6rem;
+	font-size: 2rem;
+}
+
+.wideCover {
+	width: 100%;
+	font-size: 2.5rem;
+}
+
+.playing {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-4);
+}
+
+.playingText {
+	display: flex;
+	flex: 1 1 10rem;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	min-width: 0;
+}
+
+.controls {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	margin-block-start: var(--spacing-1);
+}
+
+.roundButton,
+.playButton {
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-full);
+	background-color: transparent;
+	color: var(--text-primary);
+	font-size: 1.125rem;
+	cursor: pointer;
+}
+
+.roundButton:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.playButton {
+	background-color: var(--brand-primary);
+	color: var(--brand-primary-fill);
+}
+
+.volume {
+	display: flex;
+	flex: 0 1 9rem;
+	flex-direction: column;
+	gap: var(--spacing-1);
+}
+
+.progress {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+}
+
+.seek {
+	flex: 1;
+	min-width: 0;
+	height: 1.25rem;
+	margin: 0;
+	background: none;
+	appearance: none;
+	cursor: pointer;
+}
+
+.seek::-webkit-slider-runnable-track {
+	height: 0.25rem;
+	border-radius: var(--radius-full);
+	background: linear-gradient(
+		to right,
+		var(--brand-primary) var(--played, 0%),
+		var(--background-modifier-accent) var(--played, 0%)
+	);
+}
+
+.seek::-webkit-slider-thumb {
+	width: 0.875rem;
+	height: 0.875rem;
+	margin-block-start: -0.3125rem;
+	border-radius: 50%;
+	background-color: var(--text-primary);
+	appearance: none;
+}
+
+.seek:focus-visible {
+	outline: 0.125rem solid var(--brand-primary);
+	outline-offset: 0.125rem;
+	border-radius: var(--radius-md);
+}
+
+.notice,
+.host {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-3);
+}
+
+.lists {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: var(--spacing-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lists li {
+	min-width: 0;
+}
+
+.list,
+.song {
+	width: 100%;
+	border: none;
+	border-radius: var(--radius-md);
+	background-color: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	padding: var(--spacing-2);
+}
+
+.songs {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.song {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	padding: var(--spacing-2);
+}
+
+.song .playingText {
+	flex-basis: 0;
+	gap: 0;
+}
+
+.list:hover,
+.song:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.current {
+	background-color: var(--background-modifier-selected);
+	font-weight: 600;
+}
+
+.order {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+}
+
+.select {
+	padding: var(--spacing-2);
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+	background-color: var(--background-secondary-alt);
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 0.875rem;
+}

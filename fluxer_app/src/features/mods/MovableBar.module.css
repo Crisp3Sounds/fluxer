@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.bar {
+	position: relative;
+	display: flex;
+	min-width: 0;
+}
+
+.handle {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline-start: 50%;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 5rem;
+	height: 0.75rem;
+	padding: 0;
+	border: none;
+	background: none;
+	translate: -50% 0;
+	cursor: grab;
+	touch-action: none;
+}
+
+.pill {
+	width: 2.25rem;
+	height: 0.25rem;
+	border-radius: 62.5rem;
+	background-color: #fff;
+	box-shadow: 0 0 0.25rem rgb(0 0 0 / 60%);
+	opacity: 0.7;
+	transition:
+		width 120ms ease-out,
+		opacity 120ms ease-out;
+}
+
+.handle:hover .pill,
+.handle:focus-visible .pill,
+.dragging .pill {
+	width: 3rem;
+	opacity: 1;
+}
+
+.handle:focus-visible {
+	outline: 0.125rem solid #fff;
+	outline-offset: -0.0625rem;
+	border-radius: 62.5rem;
+}
+
+.dragging .handle {
+	cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pill {
+		transition: none;
+	}
+}
