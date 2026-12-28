@@ -1,0 +1,154 @@
+name: publish mods server
+
+# For people who run their own Fluxer server: the official server image with this fork's web app in it, so that phones and
+# browsers get it too. Published as ghcr.io/<owner>/fluxer, tagged with the version of the server it was made from.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fluxer_app/**"
+      - "fluxer_common/js/**"
+      - "packaging/mods/**"
+      - ".github/workflows/publish-mods-server.yaml"
+  # Builds and tries the image without publishing it.
+  pull_request:
+    paths:
+      - "packaging/mods/**"
+      - ".github/workflows/publish-mods-server.yaml"
+  workflow_dispatch:
+    inputs:
+      server_version:
+        description: Fluxer server version, such as 2026.1223.200053 (leave empty for the latest release)
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-mods-server-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_CHANNEL: stable
+  NODE_ENV: production
+
+jobs:
+  publish:
+    name: Build and publish the server image
+    # Upstream has its own releases; this is only for forks.
+    if: github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Pick the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.server_version }}
+        run: |
+          set -euo pipefail
+          server="$WANTED"
+          if [ -z "$server" ]; then
+            tag="$(gh api repos/fluxerapp/fluxer/releases/latest --jq .tag_name)"
+            server="${tag#fluxer-release@}"
+          fi
+          if [[ ! "$server" =~ ^[0-9]{4}\.[0-9]{3,4}\.[0-9]{1,6}$ ]]; then
+            echo "Not a server version: $server" >&2
+            exit 1
+          fi
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          {
+            echo "SERVER_VERSION=$server"
+            echo "IMAGE=ghcr.io/$owner/fluxer:$server"
+            echo "BUILD_VERSION=$(date -u +%Y.%-m%d).$((10#$(date -u +%H%M)))"
+          } >> "$GITHUB_ENV"
+
+      # The same files as in publish-mods-interface.yaml, under the same key.
+      - name: Look for finished WASM files
+        id: wasm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            fluxer_app/pkgs/libfluxcore
+            fluxer_app/pkgs/libfluxwebp
+            fluxer_app/pkgs/markdown_parser
+            fluxer_voice/client/generated
+          key: mods-wasm-1-${{ hashFiles('**/Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'tools/ci/src/app_wasm.rs', 'fluxer_app/rust/**', 'fluxer_voice/wasm/**', 'fluxer_voice/wasm-playout/**', 'fluxer_voice/**/*.rs', 'fluxer_common/**/*.rs') }}
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        if: steps.wasm.outputs.cache-hit != 'true'
+        with:
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
+
+      - name: Skip building WASM
+        if: steps.wasm.outputs.cache-hit == 'true'
+        run: echo "FLUXER_CI_BIN=$GITHUB_WORKSPACE/tools/mods/skip-wasm.sh" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Install pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+
+      - name: Install dependencies
+        env:
+          NODE_ENV: development
+        run: pnpm install --frozen-lockfile --filter 'fluxer_app...'
+
+      # The same settings as in tools/dist/build.sh, which makes the official web app.
+      - name: Build the web app
+        env:
+          FLUXER_SELF_HOSTED: "true"
+          PUBLIC_ASSET_BASE_URL: ""
+          BUNDLE_LOCAL_ASSETS: "true"
+        run: pnpm --filter fluxer_app build
+
+      - name: Compress the web app
+        run: |
+          command -v brotli > /dev/null || { sudo apt-get update && sudo apt-get install -y brotli; }
+          fluxer_app_proxy/scripts/precompress_assets.sh fluxer_app/dist
+
+      - name: Put it in the server image
+        run: |
+          docker build --pull -f packaging/mods/Dockerfile -t "$IMAGE" \
+            --build-arg FLUXER_VERSION="$SERVER_VERSION" \
+            --build-arg SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            fluxer_app/dist
+
+      - name: Start it and look for our web app
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect "$IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$SERVER_VERSION"
+          docker run -d --name trial -p 127.0.0.1:8080:8080 \
+            -e FLUXER_DOMAIN=trial.example.org -e FLUXER_EDGE_MODE=proxy "$IMAGE"
+          for _ in $(seq 60); do
+            health="$(docker inspect trial --format '{{.State.Health.Status}}')"
+            [ "$health" = healthy ] && break
+            sleep 5
+          done
+          if [ "$health" != healthy ]; then
+            docker logs --tail 200 trial
+            exit 1
+          fi
+          script="$(grep -oE '[A-Za-z0-9_./-]+\.js' fluxer_app/dist/index.html | head -n 1)"
+          test -n "$script"
+          curl -fsS --compressed -H 'Host: trial.example.org' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/ -o "$RUNNER_TEMP/index.html"
+          grep -qF "$script" "$RUNNER_TEMP/index.html"
+          docker rm -f trial > /dev/null
+
+      - name: Publish the image
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          echo "Published \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
