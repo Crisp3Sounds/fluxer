@@ -2,6 +2,19 @@
 
 import {randomSeed} from '@app/features/mods/garden/GardenGenes';
 import {
+	type ChestFind,
+	canAfford,
+	goOut,
+	nextReadyAt,
+	type Outing,
+	openChest,
+	POTION_PRICE,
+	type Price,
+	type Spoils,
+	upgradePrice,
+	waitLeft,
+} from '@app/features/mods/quest/AdventureRules';
+import {
 	CALL_MINUTE_XP,
 	type Challenge,
 	challengesFor,
@@ -12,15 +25,26 @@ import {
 	MESSAGE_XP,
 	rankOf,
 } from '@app/features/mods/quest/LevelRules';
+import {type GameXp, type Minigame, payableXp} from '@app/features/mods/quest/MinigameXp';
 import {canPrestige, prestigeBonus, prestigeName, strengthOf} from '@app/features/mods/quest/PrestigeRules';
-import {MAX_ENERGY, newProgress, type ProgressState, parseProgress} from '@app/features/mods/quest/ProgressState';
+import {
+	ENERGY_MS,
+	MAX_ENERGY,
+	newProgress,
+	type ProgressState,
+	parseProgress,
+} from '@app/features/mods/quest/ProgressState';
 import {
 	type Action,
+	bestAction,
 	canAct,
+	type GearSlot,
 	type HeroKind,
 	LOSS_XP,
 	type Loot,
 	lootFor,
+	MAX_POTIONS,
+	MAX_TIER,
 	newHero,
 	playTurn,
 	startFight,
@@ -37,6 +61,7 @@ const PROGRESS_KEY = 'fluxer:mods:progress';
 const KEPT_REWARDS = 60;
 const CLAN_REWARD = 'clan:';
 const MOST_CELEBRATIONS = 5;
+const LONGEST_FIGHT = 200;
 const logger = new Logger('Progress');
 
 export interface Celebration {
@@ -186,6 +211,98 @@ class Progress {
 		if (this.isShown) this.reward(0, deed);
 	}
 
+	/** XP for something done in a minigame, up to what that game gives in a day. Returns what it was worth. */
+	noteGame(game: Minigame, wanted: number): number {
+		if (!this.isShown) return 0;
+		const xp = payableXp(game, wanted, this.gameXpToday(Date.now()));
+		if (xp > 0) this.reward(xp, null, game);
+		return xp;
+	}
+
+	gameXpToday(now: number): GameXp {
+		return this.state.day === dayOf(now) ? this.state.gameXp : {};
+	}
+
+	/** Gives back the energy that time has earned you. */
+	refillEnergy(): void {
+		const {energy, energyAt} = this.state;
+		const now = Date.now();
+		const gained = energyAt === 0 ? 0 : Math.floor((now - energyAt) / ENERGY_MS);
+		if (energy >= MAX_ENERGY || (energyAt !== 0 && gained < 1)) return;
+		const next = Math.min(MAX_ENERGY, energy + gained);
+		// The clock only runs while there is something to refill.
+		const since = energyAt === 0 ? now : energyAt + gained * ENERGY_MS;
+		this.change({energy: next, energyAt: next === MAX_ENERGY ? 0 : since});
+	}
+
+	waitFor(outing: Outing, now: number): number {
+		return waitLeft(outing, this.state.readyAt[outing], now);
+	}
+
+	/** Hunting, gathering and the like. Nothing if you still have to wait. The bonus is a share: 0.2 is 20% more. */
+	goOut(outing: Outing, bonus: number): Spoils | null {
+		const now = Date.now();
+		this.reload();
+		const {hero, coins, materials, chests, readyAt, energy} = this.state;
+		if (!this.isShown || !hero || this.waitFor(outing, now) > 0) return null;
+		const found = goOut(outing, hero, randomSeed());
+		const spoils = {
+			...found,
+			xp: Math.round(found.xp * (1 + bonus)),
+			coins: Math.round(found.coins * (1 + bonus)),
+		};
+		this.change({
+			coins: coins + spoils.coins,
+			materials: materials + spoils.materials,
+			chests: chests + spoils.chests,
+			readyAt: {...readyAt, [outing]: nextReadyAt(outing, now)},
+			energy: outing === 'daily' ? MAX_ENERGY : energy,
+		});
+		this.reward(spoils.xp, 'outings');
+		return spoils;
+	}
+
+	/** Your part of what someone you hunt with brought back. */
+	claimShare(xp: number, coins: number): void {
+		if (!this.isShown || !this.state.hero) return;
+		this.change({coins: this.state.coins + coins});
+		this.reward(xp, null);
+	}
+
+	openChest(): ChestFind | null {
+		const {hero, chests, coins} = this.state;
+		if (!hero || chests < 1) return null;
+		const find = openChest(hero, randomSeed());
+		const gear = find.slot === null ? hero.gear : {...hero.gear, [find.slot]: hero.gear[find.slot] + 1};
+		this.change({
+			chests: chests - 1,
+			coins: coins + find.coins,
+			hero: {...hero, gear, potions: Math.min(MAX_POTIONS, hero.potions + find.potions)},
+		});
+		return find;
+	}
+
+	upgrade(slot: GearSlot): boolean {
+		const {hero} = this.state;
+		if (!hero || hero.gear[slot] >= MAX_TIER || !this.pay(upgradePrice(hero.gear[slot]))) return false;
+		this.change({hero: {...hero, gear: {...hero.gear, [slot]: hero.gear[slot] + 1}}});
+		return true;
+	}
+
+	buyPotion(): boolean {
+		const {hero} = this.state;
+		if (!hero || hero.potions >= MAX_POTIONS || !this.pay(POTION_PRICE)) return false;
+		this.change({hero: {...hero, potions: hero.potions + 1}});
+		return true;
+	}
+
+	private pay(price: Price): boolean {
+		const {coins, materials} = this.state;
+		if (!canAfford(price, {coins, materials})) return false;
+		this.change({coins: coins - price.coins, materials: materials - price.materials});
+		return true;
+	}
+
 	spendEnergy(amount: number): boolean {
 		const {energy} = this.state;
 		if (energy < amount) return false;
@@ -241,6 +358,16 @@ class Progress {
 		this.change({energy: energy - 1, fight: startFight(hero, this.strength, randomSeed())});
 	}
 
+	/** Plays the fight you are in to its end, or a new one, making a sensible move every time. */
+	autoFight(): FightResult | null {
+		this.startFight();
+		for (let turn = 0; turn < LONGEST_FIGHT && this.state.fight; turn++) {
+			const {hero, fight} = this.state;
+			if (hero && fight) this.act(bestAction(fight, hero, this.strength));
+		}
+		return this.state.fight ? null : this.lastFight;
+	}
+
 	act(action: Action): void {
 		const {hero, fight} = this.state;
 		if (!hero || !fight || !canAct(action, fight, hero)) return;
@@ -262,11 +389,12 @@ class Progress {
 	}
 
 	/** Adds what a deed is worth, and the prize of every challenge it finishes. */
-	private reward(xp: number, deed: Deed | null): void {
+	private reward(xp: number, deed: Deed | null, game: Minigame | null = null): void {
 		const now = Date.now();
 		const day = dayOf(now);
 		const before = this.state;
 		const today = before.day === day ? before.counts : newProgress().counts;
+		const gameXp = before.day === day ? before.gameXp : {};
 		const counts = deed === null ? today : {...today, [deed]: today[deed] + 1};
 		const finished = challengesFor(SessionManager.userId ?? '', day).filter(
 			(challenge) => today[challenge.deed] < challenge.goal && counts[challenge.deed] >= challenge.goal,
@@ -274,7 +402,12 @@ class Progress {
 		const base = finished.reduce((sum, challenge) => sum + challenge.xp, xp);
 		const earned = Math.round(base * (1 + this.bonus));
 		const total = before.xp + earned;
-		this.change({day, counts, xp: total});
+		this.change({
+			day,
+			counts,
+			xp: total,
+			gameXp: game === null ? gameXp : {...gameXp, [game]: (gameXp[game] ?? 0) + xp},
+		});
 		for (const challenge of finished)
 			this.celebrate('challenge', challenge.label, `Challenge done: +${challenge.xp} XP`);
 		if (earned > 0) for (const listener of this.earners) listener(earned);

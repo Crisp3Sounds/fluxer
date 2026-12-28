@@ -6,7 +6,10 @@ import {MORE_OPTIONS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDes
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
 import {GardenButton, openGarden} from '@app/features/mods/garden/GardenButton';
 import {CALL_GARDEN_TITLE} from '@app/features/mods/garden/GardenPanel';
-import {QuestButton} from '@app/features/mods/quest/QuestButton';
+import {MovableBar} from '@app/features/mods/MovableBar';
+import {MUSIC_TITLE, MusicButton, openMusic} from '@app/features/mods/music/MusicButton';
+import Progress from '@app/features/mods/quest/Progress';
+import {openQuest, QUEST_TITLE, QuestButton} from '@app/features/mods/quest/QuestButton';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -124,10 +127,12 @@ import {
 	MicrophoneIcon,
 	MicrophoneSlashIcon,
 	MonitorArrowUpIcon,
+	MusicNotesIcon,
 	PhoneXIcon,
 	PottedPlantIcon,
 	SpeakerHighIcon,
 	SpeakerSlashIcon,
+	SwordIcon,
 	VideoCameraIcon,
 	VideoCameraSlashIcon,
 	WaveformIcon,
@@ -1069,6 +1074,28 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 		label: CALL_GARDEN_TITLE,
 		onClick: openGarden,
 	};
+	const questMenuItem: MenuItemType = {
+		icon: (
+			<SwordIcon
+				size={remFromPx(20)}
+				weight="fill"
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.sword-icon"
+			/>
+		),
+		label: QUEST_TITLE,
+		onClick: openQuest,
+	};
+	const musicMenuItem: MenuItemType = {
+		icon: (
+			<MusicNotesIcon
+				size={remFromPx(20)}
+				weight="fill"
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.music-notes-icon"
+			/>
+		),
+		label: MUSIC_TITLE,
+		onClick: openMusic,
+	};
 	const mobileBarControls: Record<MobileVoiceBarControl, React.ReactNode> = {
 		mute: micControl,
 		deafen: outputControl,
@@ -1096,6 +1123,8 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 								...mobileLayout.more.map((control) => mobileMenuItems[control]),
 								...(isSoundboardEnabled() ? [soundboardMenuItem] : []),
 								gardenMenuItem,
+								...(Progress.isShown ? [questMenuItem] : []),
+								musicMenuItem,
 							]
 				}
 				data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-more-options-bottom-sheet"
@@ -1219,6 +1248,14 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.quest-button"
 				/>
 			)}
+			{!stageChannel && (
+				<MusicButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.music-button"
+				/>
+			)}
 			{stageChannel && (
 				<StageRoleControls
 					channel={stageChannel}
@@ -1302,5 +1339,7 @@ const FluxerVoiceControlBar = observer(() => {
 	const channelId = MediaEngine.channelId;
 	const joiningStage = MediaEngine.connecting && isStageChannelId(channelId) && !StageStartDraft.hidesStage(channelId);
 	if (!room && !hasNativeVoiceSession && !joiningStage) return null;
-	return <VoiceControlBarInner data-flx="voice.voice-control-bar.voice-control-bar-inner" />;
+	const bar = <VoiceControlBarInner data-flx="voice.voice-control-bar.voice-control-bar-inner" />;
+	if (MobileLayout.isMobileLayout() || isStageChannelId(channelId)) return bar;
+	return <MovableBar data-flx="voice.voice-control-bar.movable-bar">{bar}</MovableBar>;
 });

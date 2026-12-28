@@ -13,6 +13,7 @@ import styles from '@app/features/mods/ModsTab.module.css';
 import type {Mod, ModTrack} from '@app/features/mods/ModTypes';
 import ModDraft from '@app/features/mods/maker/ModDraft';
 import {ModMaker} from '@app/features/mods/maker/ModMaker';
+import {MusicServerSection} from '@app/features/mods/music/MusicServerSection';
 import {ModLevelsSection} from '@app/features/mods/quest/ModLevelsSection';
 import Mods from '@app/features/mods/state/Mods';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -453,6 +454,7 @@ const ModsOverview: React.FC = observer(() => (
 			</div>
 		</SettingsSection>
 		<MusicSection data-flx="mods.mods-tab.music-section" />
+		<MusicServerSection data-flx="mods.mods-tab.music-server-section" />
 		<ModFeelSection data-flx="mods.mods-tab.mod-feel-section" />
 		<ModLookSection data-flx="mods.mods-tab.mod-look-section" />
 		<ModLevelsSection data-flx="mods.mods-tab.mod-levels-section" />

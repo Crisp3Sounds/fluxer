@@ -22,6 +22,9 @@ import {
 	WORLD_WIDTH,
 	waterPlant,
 } from '@app/features/mods/garden/GardenModel';
+import {BLOOM_XP} from '@app/features/mods/quest/MinigameXp';
+import Progress from '@app/features/mods/quest/Progress';
+import SessionManager from '@app/features/platform/state/AuthSession';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
@@ -37,6 +40,7 @@ const GARDENS_KEY = 'fluxer:mods:gardens';
 /** Each voice channel has a garden of its own. The ones left alone the longest make room for new ones. */
 const SAVED_GARDENS = 12;
 const SAVE_INTERVAL_MS = 30_000;
+const BLOOM_CHECK_MS = 5000;
 const HELLO_DELAY_MS = 2500;
 const REPLY_DELAY_MIN_MS = 200;
 const REPLY_DELAY_SPREAD_MS = 1500;
@@ -130,7 +134,10 @@ class CallGarden {
 	private readonly changed = new Set<string>();
 	private room: Room | null = null;
 	private unbindRoom: (() => void) | null = null;
+	/** Your plants that were still growing when last looked at. */
+	private growing = new Set<string>();
 	private saveTimer: ReturnType<typeof setInterval> | null = null;
+	private bloomTimer: ReturnType<typeof setInterval> | null = null;
 	private copyTimer: ReturnType<typeof setTimeout> | null = null;
 	private helloTimer: ReturnType<typeof setTimeout> | null = null;
 	private changesTimer: ReturnType<typeof setTimeout> | null = null;
@@ -143,7 +150,9 @@ class CallGarden {
 			| 'changed'
 			| 'room'
 			| 'unbindRoom'
+			| 'growing'
 			| 'saveTimer'
+			| 'bloomTimer'
 			| 'copyTimer'
 			| 'helloTimer'
 			| 'changesTimer'
@@ -158,7 +167,9 @@ class CallGarden {
 				changed: false,
 				room: false,
 				unbindRoom: false,
+				growing: false,
 				saveTimer: false,
+				bloomTimer: false,
 				copyTimer: false,
 				helloTimer: false,
 				changesTimer: false,
@@ -306,6 +317,7 @@ class CallGarden {
 		this.leave();
 		this.garden = openGarden(channelId, Date.now());
 		this.saveTimer = setInterval(this.save, SAVE_INTERVAL_MS);
+		this.bloomTimer = setInterval(this.rewardBlooms, BLOOM_CHECK_MS);
 	}
 
 	private leave(): void {
@@ -315,9 +327,27 @@ class CallGarden {
 		this.save();
 		if (this.saveTimer !== null) clearInterval(this.saveTimer);
 		this.saveTimer = null;
+		if (this.bloomTimer !== null) clearInterval(this.bloomTimer);
+		this.bloomTimer = null;
+		this.growing.clear();
 		this.changed.clear();
 		this.rainUntil = 0;
 		this.garden = null;
+	}
+
+	/** What you planted earns XP once it is fully grown, whether you have the garden open or not. */
+	private rewardBlooms(): void {
+		const {garden, growing} = this;
+		const {userId} = SessionManager;
+		if (!garden || userId === null) return;
+		const now = Date.now();
+		const stillGrowing = new Set<string>();
+		for (const plant of garden.plants.values()) {
+			if (plant.by !== userId) continue;
+			if (getGrowth(plant, now) < 1) stillGrowing.add(plant.id);
+			else if (growing.has(plant.id)) Progress.noteGame('garden', BLOOM_XP);
+		}
+		this.growing = stillGrowing;
 	}
 
 	private save(): void {

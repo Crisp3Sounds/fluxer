@@ -6,6 +6,8 @@ import {MORE_OPTIONS_DESCRIPTOR, TURN_OFF_CAMERA_DESCRIPTOR} from '@app/features
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
 import {GardenButton} from '@app/features/mods/garden/GardenButton';
+import {MovableBar} from '@app/features/mods/MovableBar';
+import {MusicButton} from '@app/features/mods/music/MusicButton';
 import {QuestButton} from '@app/features/mods/quest/QuestButton';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -1038,6 +1040,14 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.quest-button"
 				/>
 			)}
+			{!stageChannel && !isMobile && (
+				<MusicButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.music-button"
+				/>
+			)}
 			{stageChannel && (
 				<StageRoleControls
 					channel={stageChannel}
@@ -1113,5 +1123,7 @@ export const LiveKitVoiceControlBar = observer(() => {
 	const channelId = MediaEngine.channelId;
 	const joiningStage = MediaEngine.connecting && isStageChannelId(channelId) && !StageStartDraft.hidesStage(channelId);
 	if (!room && !hasNativeVoiceSession && !joiningStage) return null;
-	return <VoiceControlBarInner data-flx="voice.voice-control-bar.voice-control-bar-inner" />;
+	const bar = <VoiceControlBarInner data-flx="voice.voice-control-bar.voice-control-bar-inner" />;
+	if (MobileLayout.isMobileLayout() || isStageChannelId(channelId)) return bar;
+	return <MovableBar data-flx="voice.voice-control-bar.movable-bar">{bar}</MovableBar>;
 });

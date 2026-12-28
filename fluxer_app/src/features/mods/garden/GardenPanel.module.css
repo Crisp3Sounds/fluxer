@@ -98,6 +98,18 @@
 	outline-offset: -0.0625rem;
 }
 
+.xp {
+	position: absolute;
+	inset-block-start: 0.75rem;
+	inset-inline-start: 0.75rem;
+	margin: 0;
+	padding: 0.3125rem 0.75rem;
+	background-color: var(--garden-glass);
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
 .newsSlot {
 	display: flex;
 	justify-content: center;

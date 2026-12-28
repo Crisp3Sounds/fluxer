@@ -93,7 +93,6 @@ import GuildListState, {type OrganizedItem} from '@app/features/guild/state/Guil
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
 import {SidebarCounters} from '@app/features/mods/extras/SidebarCounters';
-import {ModScene} from '@app/features/mods/ModScene';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import {preloadMacPermissionsModal} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
@@ -2326,7 +2325,6 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 			style={resolveGuildsLayoutStyle(mobileLayout.enabled, SidebarWidth.cssValue, initialOverlayHeightPx)}
 			data-flx="app.guilds-layout.guilds-layout"
 		>
-			{!mobileLayout.enabled && !isVoiceCallFullscreenActive && <ModScene data-flx="app.guilds-layout.mod-scene" />}
 			{mobilePaneRoute && (
 				<div className={styles.mobileNagbars} data-flx="app.guilds-layout.mobile-nagbars">
 					{nagbars}

@@ -14,6 +14,8 @@ import {getGenes, KIND_INFO, PLANT_KINDS, type PlantKind} from '@app/features/mo
 import {GardenPainter} from '@app/features/mods/garden/GardenPainter';
 import styles from '@app/features/mods/garden/GardenPanel.module.css';
 import {GardenWorld, type Member, type Tool} from '@app/features/mods/garden/GardenWorld';
+import {MINIGAMES} from '@app/features/mods/quest/MinigameXp';
+import Progress from '@app/features/mods/quest/Progress';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -297,6 +299,18 @@ function GardenMenu({world, onClose}: {world: GardenWorld; onClose: () => void})
 	);
 }
 
+/** What the garden has added to your level today. */
+const GardenXp = observer(function GardenXp() {
+	if (!Progress.isShown) return null;
+	const earned = Progress.gameXpToday(Date.now()).garden ?? 0;
+	const {dailyXp} = MINIGAMES.garden;
+	return (
+		<p className={styles.xp} data-flx="mods.garden.garden-panel.garden-xp.text">
+			{earned >= dailyXp ? `All ${dailyXp} bonus XP earned today` : `Bonus XP today: ${earned} / ${dailyXp}`}
+		</p>
+	);
+});
+
 const GardenStage = observer(function GardenStage() {
 	const calm = usePrefersReducedMotion();
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -424,6 +438,7 @@ const GardenStage = observer(function GardenStage() {
 					/>
 				) : null}
 			</div>
+			<GardenXp data-flx="mods.garden.garden-panel.garden-stage.xp" />
 			<div role="status" className={styles.newsSlot} data-flx="mods.garden.garden-panel.garden-stage.news-slot">
 				{news ? (
 					<p className={styles.news} data-flx="mods.garden.garden-panel.garden-stage.news">

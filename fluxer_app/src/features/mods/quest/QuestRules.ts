@@ -25,9 +25,9 @@ export const GEAR_SLOTS = ['weapon', 'armor', 'charm'] as const;
 export type GearSlot = (typeof GEAR_SLOTS)[number];
 
 const GEAR_INFO: Record<GearSlot, {name: string; effect: string}> = {
-	weapon: {name: 'weapon', effect: 'hits harder'},
-	armor: {name: 'armor', effect: 'more health'},
-	charm: {name: 'charm', effect: 'more critical hits'},
+	weapon: {name: 'weapon', effect: 'Hits harder'},
+	armor: {name: 'armor', effect: 'More health'},
+	charm: {name: 'charm', effect: 'More critical hits'},
 };
 const GEAR_MATERIALS = ['Worn', 'Copper', 'Iron', 'Silver', 'Golden', 'Moonlit', 'Starforged', 'Ancient'];
 
@@ -133,8 +133,8 @@ export function monsterOn(floor: number): Monster {
 		name: isBoss ? bossName(floor / BOSS_EVERY - 1) : `${first} ${last}`,
 		isBoss,
 		look,
-		maxHealth: Math.round((30 + floor * 7) * (isBoss ? 1.6 : 1)),
-		power: (5 + floor * 1.35) * (isBoss ? 1.2 : 1),
+		maxHealth: Math.round((24 + floor * 5) * (isBoss ? 1.5 : 1)),
+		power: (4 + floor) * (isBoss ? 1.15 : 1),
 	};
 }
 
@@ -179,6 +179,15 @@ export function canAct(action: Action, fight: Fight, hero: Hero): boolean {
 	if (action === 'special') return fight.focus >= MAX_FOCUS;
 	if (action === 'potion') return hero.potions > 0;
 	return true;
+}
+
+/** What someone who pays attention would do. */
+export function bestAction(fight: Fight, hero: Hero, level: number): Action {
+	if (fight.intent === 'heavy') return 'guard';
+	const isHurt = fight.heroHealth < heroStats(hero, level).maxHealth * 0.35;
+	if (isHurt && hero.potions > 0 && fight.intent === 'attack') return 'potion';
+	if (fight.focus >= MAX_FOCUS) return 'special';
+	return fight.intent === 'guard' ? 'guard' : 'strike';
 }
 
 export interface Turn {

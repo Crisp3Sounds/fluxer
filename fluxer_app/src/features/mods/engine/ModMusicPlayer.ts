@@ -4,8 +4,10 @@ import Authentication from '@app/features/auth/state/Authentication';
 import {getActivityLevel} from '@app/features/mods/engine/ActivityLevel';
 import {type AmbientEngine, BAR, createAmbientEngine} from '@app/features/mods/engine/AmbientEngine';
 import type {ModTrack} from '@app/features/mods/ModTypes';
+import MusicServer from '@app/features/mods/music/MusicServer';
 import Mods from '@app/features/mods/state/Mods';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Sound from '@app/features/ui/state/Sound';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {reaction} from 'mobx';
@@ -27,6 +29,9 @@ interface Deck {
 	resume(): Promise<void>;
 	pause(): void;
 	tick(): void;
+	seconds(): number;
+	isMoving(): boolean;
+	seek(seconds: number): void;
 	dispose(): void;
 }
 
@@ -55,7 +60,13 @@ class ModMusicPlayer {
 			this.ownsPlayback = true;
 		}
 		reaction(
-			() => [Mods.settings, Mods.currentTrack, Sound.incomingCallActive, Authentication.isAuthenticated],
+			() => [
+				Mods.settings,
+				Mods.currentTrack,
+				Mods.playsInCalls,
+				Sound.incomingCallActive,
+				Authentication.isAuthenticated,
+			],
 			() => this.sync(),
 		);
 		setInterval(() => this.sync(), TICK_MS);
@@ -73,9 +84,19 @@ class ModMusicPlayer {
 		window.addEventListener('keydown', handleGesture, true);
 	}
 
+	nowPlaying(): {trackId: string; seconds: number; isPlaying: boolean} | null {
+		const {deck} = this;
+		return deck && {trackId: deck.trackId, seconds: deck.seconds(), isPlaying: this.playing && deck.isMoving()};
+	}
+
+	seek(seconds: number): void {
+		this.deck?.seek(seconds);
+	}
+
 	private shouldPlay(): boolean {
 		const {musicPlaying, pauseInCalls, pauseWhenUnfocused} = Mods.settings;
 		if (!this.ownsPlayback || !musicPlaying || !Authentication.isAuthenticated) return false;
+		if (Mods.playsInCalls) return true;
 		if (pauseInCalls && VoiceRuntime.inCall) return false;
 		return !(pauseWhenUnfocused && !document.hasFocus());
 	}
@@ -101,6 +122,9 @@ class ModMusicPlayer {
 		}
 		this.applyLevel();
 		this.deck?.tick();
+		if (track.source.kind === 'server' && this.deck?.isMoving()) {
+			MusicServer.notePlaying(track.source.song, this.deck.seconds());
+		}
 	}
 
 	private applyLevel(): void {
@@ -132,6 +156,9 @@ class ModMusicPlayer {
 			}
 			if (error instanceof DOMException && error.name === 'AbortError') return;
 			logger.warn('Failed to play music', error);
+			if (Mods.currentTrack?.source.kind === 'server') {
+				ToastCommands.error("Fluxer couldn't play this song from your music server.");
+			}
 			Mods.update({musicPlaying: false});
 		}
 	}
@@ -162,6 +189,11 @@ class ModMusicPlayer {
 		return this.context;
 	}
 
+	private urlOf({source}: ModTrack): string {
+		if (source.kind === 'server') return MusicServer.client?.streamUrl(source.song.id) ?? '';
+		return source.kind === 'url' ? source.url : '';
+	}
+
 	private createDeck(context: AudioContext, track: ModTrack): Deck {
 		const level = context.createGain();
 		level.gain.value = 0;
@@ -189,14 +221,19 @@ class ModMusicPlayer {
 						nextAt += BAR;
 					}
 				},
+				seconds: () => 0,
+				isMoving: () => true,
+				seek: () => {},
 				dispose: () => fadeAway(() => engine.out.disconnect()),
 			};
 		}
 		const objectUrl = track.source.kind === 'file' ? URL.createObjectURL(track.source.blob) : null;
-		const audio = new Audio(track.source.kind === 'url' ? track.source.url : (objectUrl ?? ''));
+		const audio = new Audio();
+		if (track.source.kind === 'server') audio.crossOrigin = 'anonymous';
+		audio.src = objectUrl ?? this.urlOf(track);
 		audio.addEventListener('ended', () => {
 			if (this.deck?.trackId !== track.id) return;
-			if (Mods.tracks.length > 1 && !Mods.settings.loopTrack) {
+			if (Mods.playlist.length > 1 && !Mods.settings.loopTrack) {
 				Mods.skip();
 				return;
 			}
@@ -210,6 +247,11 @@ class ModMusicPlayer {
 			resume: () => audio.play(),
 			pause: () => audio.pause(),
 			tick: () => {},
+			seconds: () => audio.currentTime,
+			isMoving: () => !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
+			seek: (seconds) => {
+				audio.currentTime = seconds;
+			},
 			dispose: () =>
 				fadeAway(() => {
 					audio.pause();

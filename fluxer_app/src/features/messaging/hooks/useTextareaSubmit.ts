@@ -39,6 +39,7 @@ import {
 } from '@app/features/messaging/utils/ReactionShorthandUtils';
 import * as ReplaceCommandUtils from '@app/features/messaging/utils/ReplaceCommandUtils';
 import {resolveTypedEmojiShortcodes} from '@app/features/messaging/utils/TypedEmojiShortcodeUtils';
+import {playInChat} from '@app/features/mods/quest/ChatGame';
 import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import Presence from '@app/features/presence/state/Presence';
@@ -507,6 +508,14 @@ export const useTextareaSubmit = ({
 			commandsEnabled && editingMessage === null && uploadAttachmentsLength === 0 && !hasPendingSticker
 				? parseReactionShorthand(actualContent, Channels.getChannel(channelId) ?? null, guildId, i18n)
 				: null;
+		const canPlay = commandsEnabled && editingMessage === null && uploadAttachmentsLength === 0 && !hasPendingSticker;
+		if (canPlay && playInChat(channelId, actualContent)) {
+			setValue('');
+			clearSegments();
+			DraftCommands.deleteDraft(draftOwner, channelId);
+			RollingTypingSender.stopTyping(channelId);
+			return;
+		}
 		const reactionTargetId = reactionShorthand === null ? null : getReactionShorthandTargetId(channelId);
 		if (reactionShorthand !== null && reactionTargetId !== null) {
 			ReactionCommands.addReaction(i18n, channelId, reactionTargetId, reactionShorthand);

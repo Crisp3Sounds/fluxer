@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ArcadeCard} from '@app/features/mods/arcade/ArcadeCard';
+import {AdventureCard, MinigamesCard, Workshop} from '@app/features/mods/quest/AdventureCard';
 import {Bar} from '@app/features/mods/quest/Bar';
 import {CallBossCard} from '@app/features/mods/quest/CallBossCard';
 import Clan from '@app/features/mods/quest/Clan';
@@ -22,8 +24,6 @@ import {
 	type Action,
 	canAct,
 	type Fight,
-	GEAR_SLOTS,
-	gearEffect,
 	gearName,
 	HERO_INFO,
 	HERO_KINDS,
@@ -42,7 +42,9 @@ import {Button} from '@app/features/ui/button/Button';
 import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
+
+const REFILL_CHECK_MS = 5000;
 
 const LevelHeader = observer(function LevelHeader() {
 	const {xp, prestige} = Progress.state;
@@ -256,6 +258,14 @@ const Arena = observer(function Arena({hero, fight}: {hero: Hero; fight: Fight})
 						{actionLabel(action, hero, fight)}
 					</Button>
 				))}
+				<Button
+					variant="secondary"
+					small
+					onClick={Progress.autoFight}
+					data-flx="mods.quest.quest-panel.arena.button.auto-fight"
+				>
+					Fight for me
+				</Button>
 			</div>
 		</>
 	);
@@ -308,21 +318,10 @@ const Camp = observer(function Camp({hero}: {hero: Hero}) {
 		<>
 			<div className={styles.camp} data-flx="mods.quest.quest-panel.camp">
 				<HeroArt kind={hero.kind} className={styles.art} data-flx="mods.quest.quest-panel.camp.art" />
-				<ul className={styles.gear} data-flx="mods.quest.quest-panel.camp.gear">
-					{GEAR_SLOTS.map((slot) => (
-						<li key={slot} data-flx="mods.quest.quest-panel.camp.gear-item">
-							<span data-flx="mods.quest.quest-panel.camp.gear-name">{`${gearName(slot, hero.gear[slot])} `}</span>
-							<span className={styles.muted} data-flx="mods.quest.quest-panel.camp.gear-effect">
-								{gearEffect(slot)}
-							</span>
-						</li>
-					))}
-					<li data-flx="mods.quest.quest-panel.camp.potions">Potions: {hero.potions}</li>
-				</ul>
+				<p className={styles.log} role="status" data-flx="mods.quest.quest-panel.camp.news">
+					{news}
+				</p>
 			</div>
-			<p className={styles.log} role="status" data-flx="mods.quest.quest-panel.camp.news">
-				{news}
-			</p>
 			<div className={styles.actions} data-flx="mods.quest.quest-panel.camp.actions">
 				<Button
 					variant="primary"
@@ -336,6 +335,15 @@ const Camp = observer(function Camp({hero}: {hero: Hero}) {
 				<Button
 					variant="secondary"
 					small
+					disabled={energy < 1}
+					onClick={Progress.autoFight}
+					data-flx="mods.quest.quest-panel.camp.button.auto-fight"
+				>
+					Fight for me
+				</Button>
+				<Button
+					variant="secondary"
+					small
 					aria-expanded={isChoosing}
 					onClick={() => setIsChoosing(!isChoosing)}
 					data-flx="mods.quest.quest-panel.camp.button.change-hero"
@@ -345,7 +353,8 @@ const Camp = observer(function Camp({hero}: {hero: Hero}) {
 				<ShareButton hero={hero} data-flx="mods.quest.quest-panel.camp.share-button" />
 			</div>
 			<p className={styles.muted} data-flx="mods.quest.quest-panel.camp.energy">
-				Energy: {energy} / {MAX_ENERGY}. A fight uses 1. Chatting and time in calls bring it back.
+				Energy: {energy} / {MAX_ENERGY}. A fight uses 1. It comes back every 3 minutes, and faster when you chat or
+				call.
 			</p>
 			{isChoosing ? <HeroPicker current={hero} data-flx="mods.quest.quest-panel.camp.hero-picker" /> : null}
 		</>
@@ -357,11 +366,13 @@ const Quest = observer(function Quest() {
 	return (
 		<section className={styles.card} data-flx="mods.quest.quest-panel.quest">
 			<h3 className={styles.cardTitle} data-flx="mods.quest.quest-panel.quest-title">
-				{fight ? `Quest, floor ${fight.floor}` : 'Quest'}
+				{fight ? `The tower, floor ${fight.floor}` : 'The tower'}
 			</h3>
 			{hero === null ? (
 				<>
-					<p data-flx="mods.quest.quest-panel.quest-intro">Pick a hero. You can change your mind later.</p>
+					<p data-flx="mods.quest.quest-panel.quest-intro">
+						Pick a hero to start playing. You can change your mind later.
+					</p>
 					<HeroPicker current={null} data-flx="mods.quest.quest-panel.quest-hero-picker" />
 				</>
 			) : null}
@@ -372,15 +383,22 @@ const Quest = observer(function Quest() {
 	);
 });
 
-type QuestTab = 'solo' | 'team' | 'clan';
+type QuestTab = 'solo' | 'team' | 'clan' | 'games';
 const TABS: Array<SegmentedTab<QuestTab>> = [
 	{id: 'solo', label: 'Solo'},
 	{id: 'team', label: 'Team'},
 	{id: 'clan', label: 'Clan'},
+	{id: 'games', label: 'Games'},
 ];
 
 export const QuestPanel = observer(function QuestPanel() {
 	const [tab, setTab] = useState<QuestTab>(TeamGame.run ? 'team' : 'solo');
+	const {hero} = Progress.state;
+	useEffect(() => {
+		Progress.refillEnergy();
+		const timer = setInterval(Progress.refillEnergy, REFILL_CHECK_MS);
+		return () => clearInterval(timer);
+	}, []);
 	return (
 		<div className={styles.panel} data-flx="mods.quest.quest-panel.panel">
 			<LevelHeader data-flx="mods.quest.quest-panel.header" />
@@ -393,7 +411,9 @@ export const QuestPanel = observer(function QuestPanel() {
 			/>
 			{tab === 'solo' ? (
 				<>
+					{hero ? <AdventureCard data-flx="mods.quest.quest-panel.adventure-card" /> : null}
 					<Quest data-flx="mods.quest.quest-panel.quest-card" />
+					{hero ? <Workshop hero={hero} data-flx="mods.quest.quest-panel.workshop" /> : null}
 					<Challenges data-flx="mods.quest.quest-panel.challenges-card" />
 					<PrestigeCard data-flx="mods.quest.quest-panel.prestige-card" />
 				</>
@@ -405,9 +425,15 @@ export const QuestPanel = observer(function QuestPanel() {
 				</>
 			) : null}
 			{tab === 'clan' ? <ClanCard data-flx="mods.quest.quest-panel.clan-card" /> : null}
+			{tab === 'games' ? (
+				<>
+					<ArcadeCard data-flx="mods.quest.quest-panel.arcade-card" />
+					<MinigamesCard data-flx="mods.quest.quest-panel.minigames-card" />
+				</>
+			) : null}
 			<p className={styles.muted} data-flx="mods.quest.quest-panel.note">
-				You earn XP for messages (at most one every 20 seconds counts), minutes in a call with someone, fights and
-				challenges. Your progress is kept on this device.
+				You earn XP for messages (at most one every 20 seconds counts), minutes in a call with someone, trips, fights,
+				minigames and challenges. Your progress is kept on this device.
 			</p>
 		</div>
 	);

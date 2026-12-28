@@ -7,6 +7,7 @@ import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {hearMessage} from '@app/features/mods/garden/GardenChat';
+import {noticeChatMessage} from '@app/features/mods/quest/ChatGame';
 import Clan from '@app/features/mods/quest/Clan';
 import Progress from '@app/features/mods/quest/Progress';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
@@ -53,6 +54,7 @@ export function handleMessageCreate(data: Message, _context: GatewayHandlerConte
 	MentionFeed.handleMessageCreate(data);
 	hearMessage(data);
 	Clan.noticeMessage(data.content, data.author.id);
+	noticeChatMessage(data.channel_id, data.content, data.author.id);
 	TtsUtils.handleIncomingTtsMessage(data);
 	if (data.call && data.channel_id) {
 		CallState.noteCallMessage(data.channel_id, data.id, data.author.id);
