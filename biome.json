@@ -7,11 +7,7 @@
 		"lineWidth": 120,
 		"lineEnding": "lf",
 		"bracketSpacing": false,
-		"includes": [
-			"**",
-			"!**/fluxer_app/src/features/theme/variables/ThemeVariableManifest.ts",
-			"!**/shared-themes"
-		]
+		"includes": ["**", "!**/fluxer_app/src/features/theme/variables/ThemeVariableManifest.ts", "!**/shared-themes/**"]
 	},
 	"javascript": {
 		"formatter": {

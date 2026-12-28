@@ -129,21 +129,30 @@ jobs:
         run: |
           set -euo pipefail
           test "$(docker image inspect "$IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$SERVER_VERSION"
-          docker run -d --name trial -p 127.0.0.1:8080:8080 \
-            -e FLUXER_DOMAIN=trial.example.org -e FLUXER_EDGE_MODE=proxy "$IMAGE"
-          for _ in $(seq 60); do
-            health="$(docker inspect trial --format '{{.State.Health.Status}}')"
-            [ "$health" = healthy ] && break
-            sleep 5
-          done
-          if [ "$health" != healthy ]; then
-            docker logs --tail 200 trial
+          fail() {
+            docker logs --tail 200 trial || true
+            # Shows up on the run's page, which everyone can read.
+            echo "::error::$1 $(docker logs --tail 12 trial 2>&1 | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
-          fi
+          }
+          # Fluxer refuses the example domains.
+          docker run -d --name trial -p 127.0.0.1:8080:8080 \
+            -e FLUXER_DOMAIN=fluxer.local -e FLUXER_EDGE_MODE=proxy "$IMAGE"
+          ready=""
+          for _ in $(seq 100); do
+            if docker exec trial fluxerd health > /dev/null 2>&1; then
+              ready=yes
+              break
+            fi
+            [ "$(docker inspect trial --format '{{.State.Running}}')" = true ] || fail "The server stopped."
+            sleep 3
+          done
+          [ -n "$ready" ] || fail "The server was not ready in time."
           script="$(grep -oE '[A-Za-z0-9_./-]+\.js' fluxer_app/dist/index.html | head -n 1)"
           test -n "$script"
-          curl -fsS --compressed -H 'Host: trial.example.org' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/ -o "$RUNNER_TEMP/index.html"
-          grep -qF "$script" "$RUNNER_TEMP/index.html"
+          curl -fsS --compressed -H 'Host: fluxer.local' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/ -o "$RUNNER_TEMP/index.html" ||
+            fail "The page did not load."
+          grep -qF "$script" "$RUNNER_TEMP/index.html" || fail "The page is not our web app."
           docker rm -f trial > /dev/null
 
       - name: Publish the image
