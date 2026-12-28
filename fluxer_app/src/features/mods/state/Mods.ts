@@ -49,6 +49,8 @@ interface ModSettings {
 	wallpaperBlur: number;
 	accentColor: number | null;
 	screenEffect: ScreenEffect;
+	parallax: boolean;
+	cursorLight: boolean;
 	libraryRevision: number;
 }
 
@@ -75,6 +77,8 @@ const DEFAULT_SETTINGS: ModSettings = {
 	wallpaperBlur: 0,
 	accentColor: null,
 	screenEffect: 'none',
+	parallax: true,
+	cursorLight: true,
 	libraryRevision: 0,
 };
 
@@ -132,6 +136,8 @@ function readSettings(): ModSettings {
 			wallpaperBlur: readNumber(parsed.wallpaperBlur, 0, 24),
 			accentColor: typeof parsed.accentColor === 'number' ? readNumber(parsed.accentColor, 0, 0xffffff) : null,
 			screenEffect: readScreenEffect(parsed.screenEffect),
+			parallax: readBoolean(parsed.parallax, true),
+			cursorLight: readBoolean(parsed.cursorLight, true),
 			libraryRevision: typeof parsed.libraryRevision === 'number' ? parsed.libraryRevision : 0,
 		};
 	} catch (error) {
@@ -187,6 +193,10 @@ class Mods {
 
 	get themeCss(): string {
 		return this.settings.parts.theme ? (this.activeMod?.themeCss ?? '') : '';
+	}
+
+	get hasScene(): boolean {
+		return this.settings.parts.theme && this.activeMod?.hasScene === true;
 	}
 
 	get accentCss(): string {
