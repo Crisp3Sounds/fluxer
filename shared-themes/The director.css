@@ -2,7 +2,7 @@
  * @name The Director
  * @description Destiny inspired. Made for the homie Gavin! Near-black teal sky, slow orbit lines, hairline tiles and one solid teal banner. Fan-made.
  * @author Crisp3 & G2vin
- * @version 1.0
+ * @version 1.1
  * @tags dark, sci-fi, destiny, minimal
  */
 
@@ -467,4 +467,33 @@ html:not(.reduced-motion) [data-flx^="app.sidebar-nav."]:hover > :is(
 	[data-flx="app.sidebar-nav.download-button.div--2"]
 ) {
 	animation: dr-target 150ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* ---- Calls ----
+   Fluxer paints everything solid black while a call is open, chat included.
+   Keep the sky there instead, and tint the call buttons to match. */
+html:root:root:root {
+	--voice-call-canvas: #0b1b1c;
+	--voice-surface-0: #0d1f20;
+	--voice-surface-1: #122829;
+	--voice-surface-2: #173031;
+	--voice-surface-3: #1c393a;
+	--voice-surface-4: #224344;
+	--voice-hud-button-bg: #0d2021;
+	--voice-hud-button-bg-hover: #1a3b3b;
+	--voice-hud-material-border: rgb(176 218 209 / 0.24);
+}
+
+[data-flx="app.guilds-layout.guilds-layout"] :is(
+	[data-flx="channel.channel-view.dm-channel-view.voice-active-header-wrapper"],
+	[data-flx="channel.channel-view.dm-channel-view.compact-call-wrapper"],
+	[data-flx="channel.channel-view.channel-compact-call-surface.compact-call-wrapper"],
+	[class*="CompactVoiceCallView.module__container___"],
+	[class*="CompactVoiceCallView.module__contentArea___"],
+	[class*="CompactVoiceCallView.module__audioAvatarLayout___"],
+	[data-flx="channel.channel-view.dm-channel-view.div--6"],
+	[data-flx="channel.channel-view.channel-view-scaffold.channel-grid"],
+	[data-flx="channel.channel-view.channel-view-scaffold.content-grid"]
+) {
+	background-color: transparent !important;
 }
