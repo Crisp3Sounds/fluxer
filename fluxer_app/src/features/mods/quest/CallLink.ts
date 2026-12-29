@@ -2,7 +2,9 @@
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+// The message box reaches this file while the app is still starting. Importing the media engine itself here would start
+// it before the user list exists, and the app would sometimes fail to open. VoiceRuntime stands in until the engine loads.
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {type Room, RoomEvent} from 'livekit-client';
 
@@ -20,7 +22,7 @@ interface CallLinkListener {
 
 /** Everyone who is in the call right now, whether they play or not. */
 export function peopleInCall(): Set<string> {
-	const people = Object.values(MediaEngine.participants).map(({userId}) => userId);
+	const people = Object.values(VoiceRuntime.participants).map(({userId}) => userId);
 	return new Set(people.filter((userId): userId is string => Boolean(userId)));
 }
 
@@ -37,7 +39,7 @@ export class CallLink {
 
 	start(): () => void {
 		const follow = (): void => this.followCall();
-		const unsubscribe = MediaEngine.subscribe(follow);
+		const unsubscribe = VoiceRuntime.subscribe(follow);
 		follow();
 		return () => {
 			unsubscribe();
@@ -79,8 +81,8 @@ export class CallLink {
 
 	private followCall(): void {
 		// A brief reconnect is still the same call.
-		if (!MediaEngine.connected && MediaEngine.reconnecting) return;
-		const room = MediaEngine.connected ? MediaEngine.room : null;
+		if (!VoiceRuntime.connected && VoiceRuntime.reconnecting) return;
+		const room = VoiceRuntime.connected ? VoiceRuntime.room : null;
 		if (room !== this.room) this.bind(room);
 	}
 

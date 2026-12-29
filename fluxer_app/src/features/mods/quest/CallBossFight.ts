@@ -18,7 +18,7 @@ import {heroStats, newHero} from '@app/features/mods/quest/QuestRules';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {type RemoteParticipant, type Room, RoomEvent} from 'livekit-client';
 import {makeAutoObservable, observableRef, runInAction} from 'mobx';
 
@@ -62,7 +62,7 @@ class CallBossFight {
 	}
 
 	start(): () => void {
-		const unsubscribe = MediaEngine.subscribe(this.followCall);
+		const unsubscribe = VoiceRuntime.subscribe(this.followCall);
 		this.minuteTimer = setInterval(this.passMinute, MINUTE_MS);
 		this.followCall();
 		return () => {
@@ -105,15 +105,15 @@ class CallBossFight {
 
 	private passMinute(): void {
 		this.refresh();
-		if (this.channelId === null || !MediaEngine.connected) return;
+		if (this.channelId === null || !VoiceRuntime.connected) return;
 		// Waiting alone in a channel is not a call.
-		const people = Object.values(MediaEngine.participants);
+		const people = Object.values(VoiceRuntime.participants);
 		if (people.some(({userId}) => userId && userId !== SessionManager.userId)) Progress.noteCallMinute();
 	}
 
 	private followCall(): void {
-		if (!MediaEngine.connected && MediaEngine.reconnecting) return;
-		const channelId = MediaEngine.connected ? MediaEngine.channelId : null;
+		if (!VoiceRuntime.connected && VoiceRuntime.reconnecting) return;
+		const channelId = VoiceRuntime.connected ? VoiceRuntime.channelId : null;
 		if (channelId === null) {
 			this.leave();
 			return;
@@ -122,7 +122,7 @@ class CallBossFight {
 			this.channelId = channelId;
 			this.refresh();
 		}
-		if (this.room !== MediaEngine.room) this.bindRoom(MediaEngine.room);
+		if (this.room !== VoiceRuntime.room) this.bindRoom(VoiceRuntime.room);
 	}
 
 	private leave(): void {

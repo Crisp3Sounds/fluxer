@@ -21,7 +21,7 @@ import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedM
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {Fragment, useCallback, useEffect, useRef, useState} from 'react';
@@ -132,8 +132,8 @@ function colorOf(userId: string): string {
 
 function readMembers(): ReadonlyArray<Member> {
 	const members = new Map<string, Member>();
-	const {guildId, channelId} = MediaEngine;
-	for (const participant of Object.values(MediaEngine.participants)) {
+	const {guildId, channelId} = VoiceRuntime;
+	for (const participant of Object.values(VoiceRuntime.participants)) {
 		const {userId, isLocal, isSpeaking} = participant;
 		if (!userId) continue;
 		const user = Users.getUser(userId);

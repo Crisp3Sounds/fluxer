@@ -28,7 +28,7 @@ import SessionManager from '@app/features/platform/state/AuthSession';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {type Room, RoomEvent} from 'livekit-client';
@@ -180,7 +180,7 @@ class CallGarden {
 	}
 
 	start(): () => void {
-		const unsubscribe = MediaEngine.subscribe(this.followCall);
+		const unsubscribe = VoiceRuntime.subscribe(this.followCall);
 		this.followCall();
 		return () => {
 			unsubscribe();
@@ -303,14 +303,14 @@ class CallGarden {
 	}
 
 	private followCall(): void {
-		const channelId = MediaEngine.connected ? MediaEngine.channelId : null;
+		const channelId = VoiceRuntime.connected ? VoiceRuntime.channelId : null;
 		if (channelId === null) {
 			// A brief reconnect keeps the channel, and should keep the garden on screen too.
-			if (!MediaEngine.reconnecting) this.leave();
+			if (!VoiceRuntime.reconnecting) this.leave();
 			return;
 		}
 		if (this.garden?.channelId !== channelId) this.enter(channelId);
-		if (this.room !== MediaEngine.room) this.bindRoom(MediaEngine.room);
+		if (this.room !== VoiceRuntime.room) this.bindRoom(VoiceRuntime.room);
 	}
 
 	private enter(channelId: string): void {
