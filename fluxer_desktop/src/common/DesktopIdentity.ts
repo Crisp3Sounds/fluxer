@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {BUILD_CHANNEL, type BuildChannel} from '@electron/common/BuildChannel';
+import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
 
 const DESKTOP_APP_NAMES: Record<BuildChannel, string> = {
 	stable: 'Fluxer',
@@ -43,8 +44,11 @@ const WINDOWS_TOAST_ACTIVATOR_CLSIDS: Record<BuildChannel, string> = {
 	development: '{B277AB5D-371C-4098-A76D-1DAE00AC0863}',
 };
 
-export const DESKTOP_APP_NAME = DESKTOP_APP_NAMES[BUILD_CHANNEL];
-export const MACOS_BUNDLE_ID = MACOS_BUNDLE_IDS[BUILD_CHANNEL];
+/** On a Mac this fork is an app of its own next to the official one. Sharing the name would also share its keychain entry. */
+const IS_MODS_MAC_APP = IS_OFFLINE_BUILD && process.platform === 'darwin';
+
+export const DESKTOP_APP_NAME = IS_MODS_MAC_APP ? 'Fluxer Mods' : DESKTOP_APP_NAMES[BUILD_CHANNEL];
+export const MACOS_BUNDLE_ID = IS_MODS_MAC_APP ? 'io.github.crisp3sounds.fluxermods' : MACOS_BUNDLE_IDS[BUILD_CHANNEL];
 export const LINUX_DESKTOP_ENTRY_ID = LINUX_DESKTOP_ENTRY_IDS[BUILD_CHANNEL];
 export const LINUX_PORTAL_SESSION_TOKEN = LINUX_PORTAL_SESSION_TOKENS[BUILD_CHANNEL];
 export const LEGACY_LINUX_DESKTOP_ENTRY_ID = LEGACY_LINUX_DESKTOP_ENTRY_IDS[BUILD_CHANNEL];

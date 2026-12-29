@@ -166,10 +166,10 @@ jobs:
         run: pnpm exec electron-builder --config electron-builder.config.cjs --linux tar.gz --x64
 
       - name: Check that the app starts
-        working-directory: source/fluxer_desktop
+        working-directory: source
         run: >-
-          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
-          --step verify_bundled_renderer_linux
+          xvfb-run -a node tools/mods/check-app.mjs fluxer_desktop/dist-electron/linux-unpacked/fluxer "$BUILD_VERSION"
+          --no-sandbox --disable-gpu
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
