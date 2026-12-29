@@ -24,6 +24,7 @@ export type UserSettingsTabType =
 	| 'devices'
 	| 'appearance'
 	| 'themes'
+	| 'music'
 	| 'mods'
 	| 'builds'
 	| 'accessibility'

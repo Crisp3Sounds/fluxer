@@ -5,6 +5,7 @@ import {getActivityLevel} from '@app/features/mods/engine/ActivityLevel';
 import {type AmbientEngine, BAR, createAmbientEngine} from '@app/features/mods/engine/AmbientEngine';
 import type {ModTrack} from '@app/features/mods/ModTypes';
 import MusicServer from '@app/features/mods/music/MusicServer';
+import Scrobble from '@app/features/mods/music/Scrobble';
 import Mods from '@app/features/mods/state/Mods';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -30,6 +31,7 @@ interface Deck {
 	pause(): void;
 	tick(): void;
 	seconds(): number;
+	duration(): number;
 	isMoving(): boolean;
 	seek(seconds: number): void;
 	dispose(): void;
@@ -84,9 +86,16 @@ class ModMusicPlayer {
 		window.addEventListener('keydown', handleGesture, true);
 	}
 
-	nowPlaying(): {trackId: string; seconds: number; isPlaying: boolean} | null {
+	nowPlaying(): {trackId: string; seconds: number; durationSeconds: number; isPlaying: boolean} | null {
 		const {deck} = this;
-		return deck && {trackId: deck.trackId, seconds: deck.seconds(), isPlaying: this.playing && deck.isMoving()};
+		return (
+			deck && {
+				trackId: deck.trackId,
+				seconds: deck.seconds(),
+				durationSeconds: deck.duration(),
+				isPlaying: this.playing && deck.isMoving(),
+			}
+		);
 	}
 
 	seek(seconds: number): void {
@@ -124,6 +133,9 @@ class ModMusicPlayer {
 		this.deck?.tick();
 		if (track.source.kind === 'server' && this.deck?.isMoving()) {
 			MusicServer.notePlaying(track.source.song, this.deck.seconds());
+		}
+		if (this.deck) {
+			Scrobble.note(track, this.deck.seconds(), this.deck.duration(), this.playing && this.deck.isMoving());
 		}
 	}
 
@@ -222,6 +234,7 @@ class ModMusicPlayer {
 					}
 				},
 				seconds: () => 0,
+				duration: () => 0,
 				isMoving: () => true,
 				seek: () => {},
 				dispose: () => fadeAway(() => engine.out.disconnect()),
@@ -248,6 +261,7 @@ class ModMusicPlayer {
 			pause: () => audio.pause(),
 			tick: () => {},
 			seconds: () => audio.currentTime,
+			duration: () => (Number.isFinite(audio.duration) ? audio.duration : 0),
 			isMoving: () => !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
 			seek: (seconds) => {
 				audio.currentTime = seconds;

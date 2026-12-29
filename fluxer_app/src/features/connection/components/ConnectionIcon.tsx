@@ -6,7 +6,12 @@ import styles from '@app/features/connection/components/ConnectionIcon.module.cs
 import {DOMAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BlueskyIcon} from '@app/features/ui/components/icons/BlueskyIcon';
-import {type ConnectionType, ConnectionTypes} from '@fluxer/constants/src/ConnectionConstants';
+import {LinkProviderIcon} from '@app/features/ui/components/icons/LinkProviderIcon';
+import {
+	type ConnectionType,
+	ConnectionTypes,
+	findLinkConnectionProvider,
+} from '@fluxer/constants/src/ConnectionConstants';
 import type {InstanceConnectionProvider} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -41,6 +46,10 @@ export function connectionLabel(i18n: I18n, connection: ConnectionKind): string 
 			return i18n._(DOMAIN_DESCRIPTOR);
 		case ConnectionTypes.OAUTH:
 			return findConnectionProvider(connection)?.name ?? i18n._(UNAVAILABLE_CONNECTION_DESCRIPTOR);
+		case ConnectionTypes.LINK:
+			return connection.providerId
+				? (findLinkConnectionProvider(connection.providerId)?.name ?? i18n._(UNAVAILABLE_CONNECTION_DESCRIPTOR))
+				: i18n._(UNAVAILABLE_CONNECTION_DESCRIPTOR);
 	}
 }
 
@@ -78,6 +87,18 @@ export const ConnectionIcon = observer(({connection, size}: {connection: Connect
 				<ProviderIcon provider={provider} size={size} data-flx="connection.connection-icon.provider-icon" />
 			) : (
 				<LinkBreakIcon size={remFromPx(size)} className={styles.glyph} data-flx="connection.connection-icon.glyph--2" />
+			);
+		}
+		case ConnectionTypes.LINK: {
+			const providerId = connection.providerId ?? '';
+			return findLinkConnectionProvider(providerId) ? (
+				<LinkProviderIcon
+					providerId={providerId}
+					size={size}
+					data-flx="connection.connection-icon.link-provider-icon"
+				/>
+			) : (
+				<LinkBreakIcon size={remFromPx(size)} className={styles.glyph} data-flx="connection.connection-icon.glyph--3" />
 			);
 		}
 	}

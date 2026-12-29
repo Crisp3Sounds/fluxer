@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {MAX_LEVEL} from '@app/features/mods/quest/LevelRules';
+
 export const PRESTIGE_LEVEL = 25;
 const LAST_PRESTIGE = 10;
 /** After the tenth prestige comes one last fresh start. From then on, levels go up forever. */
@@ -13,6 +15,11 @@ export function isMaster(prestige: number): boolean {
 
 export function canPrestige(level: number, prestige: number): boolean {
 	return level >= PRESTIGE_LEVEL && !isMaster(prestige);
+}
+
+/** The orange look for reaching the top before a fresh start, and for reaching level 1000. */
+export function isOrangeLevel(level: number, prestige: number): boolean {
+	return canPrestige(level, prestige) || level >= MAX_LEVEL;
 }
 
 export function prestigeBonus(prestige: number): number {

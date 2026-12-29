@@ -13,6 +13,7 @@ import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateC
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
 import ModBuilds from '@app/features/mods/builds/ModBuilds';
+import {UserAreaMusicPlayer} from '@app/features/mods/music/UserAreaMusicPlayer';
 import {LevelLine} from '@app/features/mods/quest/LevelViews';
 import {UserAreaTaketwoButton} from '@app/features/mods/taketwo/TaketwoButton';
 import {UserAreaMusicButton} from '@app/features/mods/UserAreaMusicButton';
@@ -343,6 +344,7 @@ const UserAreaInner = observer(
 					</div>
 				)}
 				<LevelLine data-flx="app.user-area.user-area-inner.level-line" />
+				<UserAreaMusicPlayer data-flx="app.user-area.user-area-inner.user-area-music-player" />
 				<div className={styles.userAreaContainer} data-flx="app.user-area.user-area-inner.user-area-container">
 					<Popout
 						data-flx="app.user-area.user-area-inner.popout"

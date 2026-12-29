@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Authentication from '@app/features/auth/state/Authentication';
+import MusicServer from '@app/features/mods/music/MusicServer';
 import Mods from '@app/features/mods/state/Mods';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -25,6 +26,7 @@ const RENEW_BEFORE_MS = 30 * 60 * 1000;
 interface ActivitySettings {
 	showGames: boolean;
 	showMusic: boolean;
+	showMusicProvider: boolean;
 	programs: Array<ModActivityProgram>;
 	hidden: Array<string>;
 }
@@ -35,7 +37,13 @@ interface RestorePoint {
 	previous: CustomStatus | null;
 }
 
-const DEFAULT_SETTINGS: ActivitySettings = {showGames: false, showMusic: false, programs: [], hidden: []};
+const DEFAULT_SETTINGS: ActivitySettings = {
+	showGames: false,
+	showMusic: false,
+	showMusicProvider: true,
+	programs: [],
+	hidden: [],
+};
 
 function readStored(key: string): Record<string, unknown> {
 	try {
@@ -51,6 +59,7 @@ function readSettings(): ActivitySettings {
 	return {
 		showGames: stored.showGames === true,
 		showMusic: stored.showMusic === true,
+		showMusicProvider: stored.showMusicProvider !== false,
 		programs: Array.isArray(stored.programs)
 			? stored.programs.filter(
 					(entry): entry is ModActivityProgram =>
@@ -82,11 +91,17 @@ class ModActivity {
 
 	/** The status that should be showing right now, or null when the user's own status should. */
 	get wanted(): {text: string; emojiName: string} | null {
-		const {showGames, showMusic, hidden} = this.settings;
+		const {showGames, showMusic, showMusicProvider, hidden} = this.settings;
 		const game = this.detectedGame;
 		if (showGames && game && !hidden.includes(game)) return {text: `Playing ${game}`, emojiName: '🎮'};
 		const track = Mods.settings.musicPlaying ? Mods.currentTrack : null;
-		return showMusic && track ? {text: `Listening to ${track.title}`, emojiName: '🎧'} : null;
+		if (!showMusic || !track) return null;
+		const song = track.source.kind === 'server' ? track.source.song : null;
+		const title = song?.title || track.title;
+		const artist = song?.artist?.trim();
+		const provider = showMusicProvider ? MusicServer.providerLabel : null;
+		const text = `Listening to ${title}${artist ? ` by ${artist}` : ''}${provider ? ` on ${provider}` : ''}`;
+		return {text, emojiName: '🎧'};
 	}
 
 	start(): void {

@@ -7,13 +7,11 @@ import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
 import {ModActivitySection} from '@app/features/mods/activity/ModActivitySection';
 import {ModExtrasSection} from '@app/features/mods/extras/ModExtrasSection';
 import {ModFeelSection, ModLookSection} from '@app/features/mods/ModCustomizeSections';
-import {isSupportedAudioFile, ModPackageError} from '@app/features/mods/ModPackage';
-import {AUDIO_ACCEPT, formatVolume, NOT_AUDIO_MESSAGE} from '@app/features/mods/ModSettingsShared';
+import {ModPackageError} from '@app/features/mods/ModPackage';
 import styles from '@app/features/mods/ModsTab.module.css';
-import type {Mod, ModTrack} from '@app/features/mods/ModTypes';
+import type {Mod} from '@app/features/mods/ModTypes';
 import ModDraft from '@app/features/mods/maker/ModDraft';
 import {ModMaker} from '@app/features/mods/maker/ModMaker';
-import {MusicServerSection} from '@app/features/mods/music/MusicServerSection';
 import {ModLevelsSection} from '@app/features/mods/quest/ModLevelsSection';
 import {ModSeasonsSection} from '@app/features/mods/seasons/ModSeasonsSection';
 import Mods from '@app/features/mods/state/Mods';
@@ -25,21 +23,9 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
-import {Slider} from '@app/features/ui/components/Slider';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import inlineStyles from '@app/features/user/components/modals/tabs/TabInline.module.css';
-import {
-	FileZipIcon,
-	MusicNoteIcon,
-	PauseIcon,
-	PencilSimpleIcon,
-	PlayIcon,
-	PlusIcon,
-	RepeatOnceIcon,
-	SkipForwardIcon,
-	SpeakerHighIcon,
-	TrashIcon,
-} from '@phosphor-icons/react';
+import {FileZipIcon, PencilSimpleIcon, PlusIcon, TrashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -97,12 +83,6 @@ function describeContents(mod: Mod): string {
 	return `${describeOrigin(mod)}. Includes ${parts.join(', ')}.`;
 }
 
-function describePlayback(hasTrack: boolean, playing: boolean, looping: boolean): string {
-	if (!hasTrack) return 'Turn on a mod that has music, or add your own.';
-	if (!playing) return 'Paused';
-	return looping ? 'Playing on repeat' : 'Playing';
-}
-
 async function importMod(): Promise<void> {
 	const [file] = await openFilePicker({accept: '.zip'});
 	if (!file) return;
@@ -113,22 +93,6 @@ async function importMod(): Promise<void> {
 		ToastCommands.error(
 			error instanceof ModPackageError ? error.message : "Fluxer couldn't save this mod. Check your free disk space.",
 		);
-	}
-}
-
-async function addMusic(): Promise<void> {
-	const files = await openFilePicker({multiple: true, accept: AUDIO_ACCEPT});
-	const supported = files.filter((file) => isSupportedAudioFile(file.name));
-	if (files.length === 0) return;
-	if (supported.length === 0) {
-		ToastCommands.error(NOT_AUDIO_MESSAGE);
-		return;
-	}
-	try {
-		await Mods.addTracks(supported);
-		ToastCommands.success(supported.length === 1 ? 'Added 1 track.' : `Added ${supported.length} tracks.`);
-	} catch {
-		ToastCommands.error("Fluxer couldn't save this music. Check your free disk space.");
 	}
 }
 
@@ -202,182 +166,6 @@ const ModRow: React.FC<{mod: Mod}> = observer(({mod}) => (
 		</div>
 	</div>
 ));
-
-const TrackRow: React.FC<{track: ModTrack; own: boolean}> = observer(({track, own}) => {
-	const current = Mods.currentTrack?.id === track.id;
-	const playing = current && Mods.settings.musicPlaying;
-	const Icon = playing ? SpeakerHighIcon : MusicNoteIcon;
-	return (
-		<div className={rowStyles.row} data-flx="mods.mods-tab.track-row.row">
-			<FocusRing offset={-2} data-flx="mods.mods-tab.track-row.focus-ring">
-				<button
-					type="button"
-					className={clsx(styles.trackButton, playing && styles.trackPlaying)}
-					aria-label={`Play ${track.title}`}
-					aria-current={playing ? 'true' : undefined}
-					onClick={() => Mods.playTrack(track.id)}
-					data-flx="mods.mods-tab.track-row.track-button.play"
-				>
-					<Icon size={remFromPx(18)} weight="fill" aria-hidden data-flx="mods.mods-tab.track-row.icon" />
-					<span className={rowStyles.rowText} data-flx="mods.mods-tab.track-row.title">
-						{track.title}
-					</span>
-				</button>
-			</FocusRing>
-			<span className={rowStyles.rowDescription} data-flx="mods.mods-tab.track-row.origin">
-				{own ? 'Your music' : `From ${Mods.activeMod?.name ?? 'a mod'}`}
-			</span>
-			{own ? (
-				<FocusRing offset={-2} data-flx="mods.mods-tab.track-row.focus-ring--2">
-					<button
-						type="button"
-						className={clsx(rowStyles.iconButton, rowStyles.iconButtonDanger)}
-						aria-label={`Remove ${track.title}`}
-						onClick={() => void Mods.deleteTrack(track.id)}
-						data-flx="mods.mods-tab.track-row.icon-button.remove"
-					>
-						<TrashIcon size={remFromPx(18)} data-flx="mods.mods-tab.track-row.trash-icon" />
-					</button>
-				</FocusRing>
-			) : null}
-		</div>
-	);
-});
-
-const MusicSection: React.FC = observer(() => {
-	const {settings, currentTrack, modTracks, ownTracks, tracks} = Mods;
-	const playing = settings.musicPlaying && currentTrack !== null;
-	const PlayPauseIcon = playing ? PauseIcon : PlayIcon;
-	return (
-		<SettingsSection
-			id="mods-music"
-			title="Music"
-			description="Plays in the background while Fluxer is open. Only you hear it."
-			actions={
-				<Button
-					variant="secondary"
-					small
-					leftIcon={<PlusIcon size={remFromPx(16)} data-flx="mods.mods-tab.music.plus-icon" />}
-					onClick={() => void addMusic()}
-					data-flx="mods.mods-tab.music.button.add-music"
-				>
-					Add music
-				</Button>
-			}
-			data-flx="mods.mods-tab.music.settings-section"
-		>
-			<div className={rowStyles.stack} data-flx="mods.mods-tab.music.stack">
-				<div className={styles.player} data-flx="mods.mods-tab.music.player">
-					<FocusRing offset={2} data-flx="mods.mods-tab.music.focus-ring">
-						<button
-							type="button"
-							className={styles.playButton}
-							disabled={!currentTrack}
-							aria-label={playing ? 'Pause music' : 'Play music'}
-							onClick={Mods.togglePlaying}
-							data-flx="mods.mods-tab.music.play-button.toggle"
-						>
-							<PlayPauseIcon size={remFromPx(20)} weight="fill" data-flx="mods.mods-tab.music.play-pause-icon" />
-						</button>
-					</FocusRing>
-					<div className={rowStyles.rowText} data-flx="mods.mods-tab.music.now-playing">
-						<span className={rowStyles.rowLabel} data-flx="mods.mods-tab.music.now-playing-title">
-							{currentTrack ? currentTrack.title : 'No music yet'}
-						</span>
-						<span className={rowStyles.rowDescription} data-flx="mods.mods-tab.music.now-playing-status">
-							{describePlayback(currentTrack !== null, playing, settings.loopTrack)}
-						</span>
-					</div>
-					<FocusRing offset={-2} data-flx="mods.mods-tab.music.focus-ring--3">
-						<button
-							type="button"
-							className={clsx(rowStyles.iconButton, settings.loopTrack && styles.loopOn)}
-							disabled={!currentTrack}
-							aria-label="Loop this track"
-							aria-pressed={settings.loopTrack}
-							onClick={() => Mods.update({loopTrack: !settings.loopTrack})}
-							data-flx="mods.mods-tab.music.icon-button.loop"
-						>
-							<RepeatOnceIcon
-								size={remFromPx(20)}
-								weight={settings.loopTrack ? 'fill' : 'regular'}
-								data-flx="mods.mods-tab.music.repeat-once-icon"
-							/>
-						</button>
-					</FocusRing>
-					{tracks.length > 1 ? (
-						<FocusRing offset={-2} data-flx="mods.mods-tab.music.focus-ring--2">
-							<button
-								type="button"
-								className={rowStyles.iconButton}
-								aria-label="Next track"
-								onClick={Mods.skip}
-								data-flx="mods.mods-tab.music.icon-button.next"
-							>
-								<SkipForwardIcon size={remFromPx(18)} weight="fill" data-flx="mods.mods-tab.music.skip-icon" />
-							</button>
-						</FocusRing>
-					) : null}
-				</div>
-				<p className={rowStyles.fieldLabel} data-flx="mods.mods-tab.music.volume-label">
-					Music volume
-				</p>
-				<Slider
-					value={settings.volume}
-					defaultValue={settings.volume}
-					factoryDefaultValue={40}
-					minValue={0}
-					maxValue={100}
-					step={1}
-					markers={[0, 25, 50, 75, 100]}
-					ariaLabel="Music volume"
-					onMarkerRender={formatVolume}
-					onValueRender={formatVolume}
-					onValueChange={(volume) => Mods.update({volume})}
-					data-flx="mods.mods-tab.music.slider.volume"
-				/>
-				{tracks.length > 0 ? (
-					<div className={rowStyles.list} data-flx="mods.mods-tab.music.tracks">
-						{modTracks.map((track) => (
-							<TrackRow key={track.id} track={track} own={false} data-flx="mods.mods-tab.music.track-row" />
-						))}
-						{ownTracks.map((track) => (
-							<TrackRow key={track.id} track={track} own data-flx="mods.mods-tab.music.track-row--2" />
-						))}
-					</div>
-				) : null}
-				<Switch
-					label="React to what you do"
-					description="Music is quiet and muffled while you read, and opens up as you type and click."
-					value={settings.reactiveMusic}
-					onChange={(reactiveMusic) => Mods.update({reactiveMusic})}
-					data-flx="mods.mods-tab.music.switch.reactive-music"
-				/>
-				<Switch
-					label="Pause during voice calls"
-					description="Music fades out when you join a call and comes back when you leave."
-					value={settings.pauseInCalls}
-					onChange={(pauseInCalls) => Mods.update({pauseInCalls})}
-					data-flx="mods.mods-tab.music.switch.pause-in-calls"
-				/>
-				<Switch
-					label="Pause when Fluxer isn't in front"
-					description="Stops the music when you switch to a game or another app."
-					value={settings.pauseWhenUnfocused}
-					onChange={(pauseWhenUnfocused) => Mods.update({pauseWhenUnfocused})}
-					data-flx="mods.mods-tab.music.switch.pause-when-unfocused"
-				/>
-				<Switch
-					label="Show a music button next to your name"
-					description="Play or pause without opening settings."
-					value={settings.showMusicButton}
-					onChange={(showMusicButton) => Mods.update({showMusicButton})}
-					data-flx="mods.mods-tab.music.switch.show-music-button"
-				/>
-			</div>
-		</SettingsSection>
-	);
-});
 
 const FileFormat: React.FC = () => {
 	const [open, setOpen] = useState(false);
@@ -455,12 +243,10 @@ const ModsOverview: React.FC = observer(() => (
 				))}
 			</div>
 		</SettingsSection>
-		<MusicSection data-flx="mods.mods-tab.music-section" />
-		<MusicServerSection data-flx="mods.mods-tab.music-server-section" />
+		<ModLevelsSection data-flx="mods.mods-tab.mod-levels-section" />
 		<ModFeelSection data-flx="mods.mods-tab.mod-feel-section" />
 		<ModLookSection data-flx="mods.mods-tab.mod-look-section" />
 		<ModSeasonsSection data-flx="mods.mods-tab.mod-seasons-section" />
-		<ModLevelsSection data-flx="mods.mods-tab.mod-levels-section" />
 		<ModExtrasSection data-flx="mods.mods-tab.mod-extras-section" />
 		<ModTaketwoSection data-flx="mods.mods-tab.mod-taketwo-section" />
 		<ModActivitySection data-flx="mods.mods-tab.mod-activity-section" />

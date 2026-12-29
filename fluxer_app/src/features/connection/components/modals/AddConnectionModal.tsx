@@ -22,7 +22,14 @@ import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
 import * as FormUtils from '@app/lib/forms';
-import {type ConnectionType, ConnectionTypes} from '@fluxer/constants/src/ConnectionConstants';
+import {
+	type ConnectionType,
+	ConnectionTypes,
+	findLinkConnectionProvider,
+	LINK_CONNECTION_PROVIDERS,
+	type LinkConnectionProvider,
+	resolveLinkConnectionValues,
+} from '@fluxer/constants/src/ConnectionConstants';
 import type {ConnectionVerificationResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -66,6 +73,15 @@ const CONNECT_WITH_PROVIDER_DESCRIPTOR = msg({
 const VERIFY_CONNECTION_DESCRIPTOR = msg({
 	message: 'Verify connection',
 	comment: 'Short label in the connection add connection modal.',
+});
+const LINK_INPUT_DESCRIPTOR = msg({
+	message: 'Username or profile link',
+	comment: 'Short label in the connection add connection modal for built-in profile links.',
+});
+const LINK_INVALID_DESCRIPTOR = msg({
+	message: 'Enter a {providerName} username or a link to a {providerName} profile.',
+	comment:
+		'Error shown in the connection add connection modal when a profile link does not match the chosen service. providerName is the service name.',
 });
 const HOST_DESCRIPTOR = msg({
 	message: 'Host',
@@ -116,10 +132,17 @@ interface InitiateFormInputs {
 	identifier: string;
 }
 
-export type ConnectionChoice = Exclude<ConnectionType, typeof ConnectionTypes.OAUTH> | `oauth:${string}`;
+export type ConnectionChoice =
+	| Exclude<ConnectionType, typeof ConnectionTypes.OAUTH | typeof ConnectionTypes.LINK>
+	| `oauth:${string}`
+	| `link:${string}`;
 
 export function providerChoice(providerId: string): ConnectionChoice {
 	return `oauth:${providerId}`;
+}
+
+export function linkProviderChoice(providerId: string): ConnectionChoice {
+	return `link:${providerId}`;
 }
 
 function defaultChoice(): ConnectionChoice {
@@ -142,7 +165,10 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 	const provider = type.startsWith('oauth:')
 		? (RuntimeConfig.connectionProviders.find((candidate) => providerChoice(candidate.id) === type) ?? null)
 		: null;
-	const providerName = provider?.name ?? '';
+	const linkProvider: LinkConnectionProvider | null = type.startsWith('link:')
+		? findLinkConnectionProvider(type.slice('link:'.length))
+		: null;
+	const providerName = provider?.name ?? linkProvider?.name ?? '';
 	const [verificationData, setVerificationData] = useState<ConnectionVerificationResponse | null>(null);
 	const [hostCopied, setHostCopied] = useState(false);
 	const [valueCopied, setValueCopied] = useState(false);
@@ -158,6 +184,10 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 				: []),
 			...RuntimeConfig.connectionProviders.map((candidate) => ({
 				value: providerChoice(candidate.id),
+				label: candidate.name,
+			})),
+			...LINK_CONNECTION_PROVIDERS.map((candidate) => ({
+				value: linkProviderChoice(candidate.id),
 				label: candidate.name,
 			})),
 			{value: ConnectionTypes.DOMAIN, label: i18n._(DOMAIN_DESCRIPTOR)},
@@ -183,6 +213,20 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 	const onSubmitInitiate = useCallback(
 		async (data: InitiateFormInputs) => {
 			if (type.startsWith('oauth:')) return;
+			if (linkProvider) {
+				const values = resolveLinkConnectionValues(linkProvider, data.identifier);
+				if (!values) {
+					initiateForm.setError('identifier', {
+						type: 'validate',
+						message: i18n._(LINK_INVALID_DESCRIPTOR, {providerName: linkProvider.name}),
+					});
+					return;
+				}
+				const result = await ConnectionCommands.initiateConnection(i18n, ConnectionTypes.LINK, linkProvider.id, values);
+				await ConnectionCommands.verifyAndCreateConnection(i18n, result.initiation_token);
+				ModalCommands.popByType(AddConnectionModal);
+				return;
+			}
 			let identifier = data.identifier.trim();
 			if (type === ConnectionTypes.BLUESKY) {
 				identifier = identifier.replace(/^https?:\/\/bsky\.app\/profile\//i, '').replace(/^@/, '');
@@ -203,7 +247,7 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 			setVerificationData(result);
 			setStep('verify');
 		},
-		[i18n, initiateForm, type],
+		[i18n, initiateForm, linkProvider, type],
 	);
 	const handleVerifyConfirm = useCallback(async () => {
 		if (!verificationData) return;
@@ -278,6 +322,47 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 	}, [verificationData?.token]);
 	const hostCopyLabel = hostCopied ? i18n._(COPIED_DESCRIPTOR) : i18n._(COPY_HOST_DESCRIPTOR);
 	const valueCopyLabel = valueCopied ? i18n._(COPIED_DESCRIPTOR) : i18n._(COPY_VALUE_DESCRIPTOR);
+	const renderConnectionFields = () => {
+		if (provider) {
+			return (
+				<p className={styles.instructions} data-flx="connection.add-connection-modal.render-initiate-step.instructions">
+					<Trans>{providerName} opens in your browser. Sign in there to connect your account.</Trans>
+				</p>
+			);
+		}
+		if (linkProvider) {
+			return (
+				<>
+					<p
+						className={styles.instructions}
+						data-flx="connection.add-connection-modal.render-initiate-step.link-instructions"
+					>
+						<Trans>Enter your {providerName} username or paste a profile link.</Trans>
+					</p>
+					<Input
+						data-flx="connection.add-connection-modal.input.link"
+						{...initiateForm.register('identifier', {required: true})}
+						autoFocus={true}
+						error={initiateForm.formState.errors.identifier?.message}
+						label={i18n._(LINK_INPUT_DESCRIPTOR)}
+						placeholder={linkProvider.placeholder}
+						required={true}
+					/>
+				</>
+			);
+		}
+		return (
+			<Input
+				data-flx="connection.add-connection-modal.input"
+				{...initiateForm.register('identifier', {required: true})}
+				autoFocus={true}
+				error={initiateForm.formState.errors.identifier?.message}
+				label={type === ConnectionTypes.BLUESKY ? i18n._(HANDLE_DESCRIPTOR) : i18n._(DOMAIN_DESCRIPTOR)}
+				placeholder={type === ConnectionTypes.BLUESKY ? 'username.bsky.social' : 'example.com'}
+				required={true}
+			/>
+		);
+	};
 	const renderInitiateStep = () => (
 		<Form
 			form={initiateForm}
@@ -293,24 +378,7 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 					onChange={handleTypeChange}
 					data-flx="connection.add-connection-modal.select.type-change"
 				/>
-				{provider ? (
-					<p
-						className={styles.instructions}
-						data-flx="connection.add-connection-modal.render-initiate-step.instructions"
-					>
-						<Trans>{providerName} opens in your browser. Sign in there to connect your account.</Trans>
-					</p>
-				) : (
-					<Input
-						data-flx="connection.add-connection-modal.input"
-						{...initiateForm.register('identifier', {required: true})}
-						autoFocus={true}
-						error={initiateForm.formState.errors.identifier?.message}
-						label={type === ConnectionTypes.BLUESKY ? i18n._(HANDLE_DESCRIPTOR) : i18n._(DOMAIN_DESCRIPTOR)}
-						placeholder={type === ConnectionTypes.BLUESKY ? 'username.bsky.social' : 'example.com'}
-						required={true}
-					/>
-				)}
+				{renderConnectionFields()}
 			</div>
 		</Form>
 	);
@@ -415,6 +483,13 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 		</div>
 	);
 	const renderStepBody = () => (step === 'initiate' ? renderInitiateStep() : renderVerifyStep());
+	const renderSubmitLabel = () => {
+		if (type === ConnectionTypes.BLUESKY) {
+			return i18n._(CONNECT_WITH_PROVIDER_DESCRIPTOR, {providerName: BLUESKY_PROVIDER_NAME});
+		}
+		if (linkProvider) return i18n._(CONNECT_WITH_PROVIDER_DESCRIPTOR, {providerName: linkProvider.name});
+		return <Trans>Continue</Trans>;
+	};
 	const renderStepFooter = () => {
 		if (step === 'initiate') {
 			return (
@@ -436,11 +511,7 @@ export const AddConnectionModal = observer(({defaultType}: AddConnectionModalPro
 							submitting={initiateForm.formState.isSubmitting}
 							data-flx="connection.add-connection-modal.button.submit"
 						>
-							{type === ConnectionTypes.BLUESKY ? (
-								i18n._(CONNECT_WITH_PROVIDER_DESCRIPTOR, {providerName: BLUESKY_PROVIDER_NAME})
-							) : (
-								<Trans>Continue</Trans>
-							)}
+							{renderSubmitLabel()}
 						</Button>
 					)}
 				</>

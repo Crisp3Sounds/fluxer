@@ -68,6 +68,7 @@ import {
 	type IconWeight,
 	KeyboardIcon,
 	MicrophoneIcon,
+	MusicNotesIcon,
 	PackageIcon,
 	PaintBrushIcon,
 	PaletteIcon,
@@ -136,6 +137,10 @@ const ADVANCED_SETTINGS_DESCRIPTOR = msg({
 const THEMES_DESCRIPTOR = msg({
 	message: 'Themes',
 	comment: 'User settings tab for the base theme, theme files, colors, fonts and quick CSS.',
+});
+const MUSIC_DESCRIPTOR = msg({
+	message: 'Music',
+	comment: 'User settings tab for music playback, providers, sharing and scrobbling.',
 });
 const DESIGN_SYSTEM_DESCRIPTOR = msg({
 	message: 'Design system',
@@ -267,6 +272,12 @@ const ALL_TABS_DESCRIPTORS: Array<SettingsTabDescriptor> = [
 		category: 'app_settings',
 		label: THEMES_DESCRIPTOR,
 		icon: SwatchesIcon,
+	},
+	{
+		type: 'music',
+		category: 'app_settings',
+		label: MUSIC_DESCRIPTOR,
+		icon: MusicNotesIcon,
 	},
 	{
 		type: 'mods',

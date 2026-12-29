@@ -121,6 +121,14 @@ interface UserDataJsonParams {
 	};
 }
 
+function harvestConnectionProviderId(connection: {connection_type: string; identifier: string}): string | null {
+	if (connection.connection_type === ConnectionTypes.OAUTH) {
+		return parseOAuthConnectionIdentifier(connection.identifier)?.providerId ?? null;
+	}
+	if (connection.connection_type === ConnectionTypes.LINK) return connection.identifier;
+	return null;
+}
+
 export function mapPayment(payment: Payment) {
 	return {
 		checkout_session_id: payment.checkoutSessionId,
@@ -452,10 +460,7 @@ export function buildUserDataJson(params: UserDataJsonParams) {
 		connections: connections.map((connection) => ({
 			id: connection.connection_id,
 			type: connection.connection_type,
-			provider_id:
-				connection.connection_type === ConnectionTypes.OAUTH
-					? (parseOAuthConnectionIdentifier(connection.identifier)?.providerId ?? null)
-					: null,
+			provider_id: harvestConnectionProviderId(connection),
 			identifier: connection.identifier,
 			name: connection.name,
 			verified: connection.verified,

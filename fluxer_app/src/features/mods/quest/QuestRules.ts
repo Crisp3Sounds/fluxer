@@ -11,6 +11,7 @@ import {
 	TRAIT_INFO,
 	VAMPIRE_HEALING,
 } from '@app/features/mods/quest/EnemyTraits';
+import {eventById, type RpgEventId} from '@app/features/mods/quest/RpgEvents';
 
 export const HERO_KINDS = ['knight', 'mage', 'ranger'] as const;
 export type HeroKind = (typeof HERO_KINDS)[number];
@@ -56,6 +57,7 @@ export const INTENT_INFO: Record<Intent, string> = {
 
 export interface Fight {
 	trait: EnemyTrait | null;
+	event: RpgEventId | null;
 	floor: number;
 	seed: number;
 	turn: number;
@@ -123,18 +125,32 @@ export function bossName(look: number): string {
 	return BOSS_NAMES[look % BOSS_NAMES.length];
 }
 
-export function monsterOn(floor: number): Monster {
+export function monsterOn(floor: number, eventId: RpgEventId | null = null): Monster {
 	const random = seededRandom(floor * 7919);
-	const isBoss = floor % BOSS_EVERY === 0;
+	const eventBoss = eventId && floor > 0 && floor % 10 === 0 ? (eventById(eventId)?.boss.name ?? null) : null;
+	const isBoss = floor % BOSS_EVERY === 0 || eventBoss !== null;
 	const look = Math.floor(random() * 1000);
 	const first = FIRST_NAMES[Math.floor(random() * FIRST_NAMES.length)];
 	const last = LAST_NAMES[Math.floor(random() * LAST_NAMES.length)];
+	let name = `${first} ${last}`;
+	if (isBoss) name = bossName(floor / BOSS_EVERY - 1);
+	if (eventBoss) name = eventBoss;
+	let healthMultiplier = 1;
+	let powerMultiplier = 1;
+	if (isBoss) {
+		healthMultiplier = 1.5;
+		powerMultiplier = 1.15;
+	}
+	if (eventBoss) {
+		healthMultiplier = 1.65;
+		powerMultiplier = 1.28;
+	}
 	return {
-		name: isBoss ? bossName(floor / BOSS_EVERY - 1) : `${first} ${last}`,
+		name,
 		isBoss,
 		look,
-		maxHealth: Math.round((24 + floor * 5) * (isBoss ? 1.5 : 1)),
-		power: (4 + floor) * (isBoss ? 1.15 : 1),
+		maxHealth: Math.round((24 + floor * 5) * healthMultiplier),
+		power: (4 + floor) * powerMultiplier,
 	};
 }
 
@@ -146,8 +162,8 @@ function nextIntent(random: () => number, previous: Intent | null): Intent {
 }
 
 /** The monster of a fight, with whatever makes this one special. */
-export function monsterIn({floor, trait}: Pick<Fight, 'floor' | 'trait'>): Monster {
-	const monster = monsterOn(floor);
+export function monsterIn({floor, trait, event}: Pick<Fight, 'floor' | 'trait' | 'event'>): Monster {
+	const monster = monsterOn(floor, event);
 	if (trait === null) return monster;
 	const {health, power} = TRAIT_INFO[trait];
 	return {
@@ -158,18 +174,25 @@ export function monsterIn({floor, trait}: Pick<Fight, 'floor' | 'trait'>): Monst
 	};
 }
 
-export function startFight(hero: Hero, level: number, seed: number): Fight {
+export function startFight(
+	hero: Hero,
+	level: number,
+	seed: number,
+	startingFocus = 0,
+	event: RpgEventId | null = null,
+): Fight {
 	const trait = rollTrait(seed);
-	const monster = monsterIn({floor: hero.floor, trait});
+	const monster = monsterIn({floor: hero.floor, trait, event});
 	const warning = trait === null ? '' : ` ${TRAIT_INFO[trait].hint}`;
 	return {
 		trait,
+		event,
 		floor: hero.floor,
 		seed,
 		turn: 0,
 		heroHealth: heroStats(hero, level).maxHealth,
 		monsterHealth: monster.maxHealth,
-		focus: 0,
+		focus: Math.min(MAX_FOCUS, Math.max(0, startingFocus)),
 		intent: nextIntent(seededRandom(seed), 'heavy'),
 		log: `${monster.name} blocks the way.${warning}`,
 	};
@@ -236,6 +259,29 @@ export function playTurn(fight: Fight, action: Action, hero: Hero, level: number
 		const healed = Math.min(stats.maxHealth - heroHealth, Math.round(stats.maxHealth * 0.5));
 		heroHealth += healed;
 		said.push(`The potion heals ${healed}.`);
+	}
+	const turnNumber = fight.turn + 1;
+	if (monsterHealth > 0 && fight.event !== null && turnNumber % 3 === 0) {
+		if (fight.event === 'winterfest') {
+			const frost = Math.max(1, Math.round(monster.maxHealth * 0.08));
+			monsterHealth = Math.max(0, monsterHealth - frost);
+			said.push(`A snow squall bites ${monster.name} for ${frost}.`);
+		} else if (fight.event === 'sunfest') {
+			const scorch = Math.max(1, Math.round(monster.maxHealth * 0.06));
+			monsterHealth = Math.max(0, monsterHealth - scorch);
+			focus = Math.min(MAX_FOCUS, focus + 1);
+			said.push(`The heat wave scorches ${monster.name} for ${scorch} and fills your focus.`);
+		} else if (fight.event === 'bloomtide') {
+			const heal = Math.max(1, Math.round(stats.maxHealth * 0.08));
+			heroHealth = Math.min(stats.maxHealth, heroHealth + heal);
+			said.push(`A blossom breeze heals you for ${heal}.`);
+		} else if (fight.event === 'hallowmoor') {
+			const heal = Math.max(1, Math.round(stats.maxHealth * 0.05));
+			const drain = Math.max(1, Math.round(monster.maxHealth * 0.05));
+			heroHealth = Math.min(stats.maxHealth, heroHealth + heal);
+			monsterHealth = Math.max(0, monsterHealth - drain);
+			said.push(`A wandering spirit heals you for ${heal} and drains ${drain} from ${monster.name}.`);
+		}
 	}
 	if (monsterHealth > 0 && fight.intent !== 'guard') {
 		const isHeavy = fight.intent === 'heavy';

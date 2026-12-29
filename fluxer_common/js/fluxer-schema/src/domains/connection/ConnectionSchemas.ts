@@ -20,6 +20,7 @@ const ConnectionTypeSchema = withOpenApiType(
 			[ConnectionTypes.BLUESKY, 'BLUESKY', 'Bluesky social account connection'],
 			[ConnectionTypes.DOMAIN, 'DOMAIN', 'Custom domain ownership connection'],
 			[ConnectionTypes.OAUTH, 'OAUTH', 'Account at an OAuth or OpenID Connect provider set up by the instance'],
+			[ConnectionTypes.LINK, 'LINK', 'Profile link for a built-in service such as GitHub, Spotify or Last.fm'],
 		] as const,
 		'The type of external connection',
 	),
@@ -41,7 +42,7 @@ export const ConnectionResponse = z.object({
 		.string()
 		.nullable()
 		.describe(
-			'For oauth connections, the id of the instance connection provider, or null while that provider is removed, turned off or set to another identity provider. Null for other types',
+			'For oauth connections, the id of the instance connection provider, or null while that provider is removed, turned off or set to another identity provider. For link connections, the built-in service id. Null for other types',
 		),
 	url: z.string().nullable().describe('Link to the connected account or domain, when there is one'),
 });
@@ -71,8 +72,10 @@ export type VerifyAndCreateConnectionRequest = z.infer<typeof VerifyAndCreateCon
 
 export const CreateConnectionRequest = z.object({
 	type: ConnectionTypeSchema.describe('The type of connection to create'),
-	identifier: HostnameType.describe('The connection identifier (handle or domain)'),
+	identifier: HostnameType.describe('The connection identifier (handle, domain or built-in link provider id)'),
 	visibility_flags: Int32Type.optional().describe('Bitfield controlling who can see this connection'),
+	link_name: z.string().min(1).max(80).optional().describe('Display name for a built-in link connection'),
+	link_url: z.string().url().optional().describe('Profile link for a built-in link connection'),
 });
 
 export type CreateConnectionRequest = z.infer<typeof CreateConnectionRequest>;

@@ -35698,13 +35698,14 @@
 			},
 			"ConnectionType": {
 				"description": "The type of external connection",
-				"x-enumNames": ["BLUESKY", "DOMAIN", "OAUTH"],
+				"x-enumNames": ["BLUESKY", "DOMAIN", "OAUTH", "LINK"],
 				"x-enumDescriptions": [
 					"Bluesky social account connection",
 					"Custom domain ownership connection",
-					"Account at an OAuth or OpenID Connect provider set up by the instance"
+					"Account at an OAuth or OpenID Connect provider set up by the instance",
+					"Profile link for a built-in service such as GitHub, Spotify or Last.fm"
 				],
-				"enum": ["bsky", "domain", "oauth"],
+				"enum": ["bsky", "domain", "oauth", "link"],
 				"type": "string"
 			},
 			"UpdateConnectionRequest": {
@@ -35750,7 +35751,7 @@
 						"$ref": "#/components/schemas/Int32Type"
 					},
 					"provider_id": {
-						"description": "For oauth connections, the id of the instance connection provider, or null while that provider is removed, turned off or set to another identity provider. Null for other types",
+						"description": "For oauth connections, the id of the instance connection provider, or null while that provider is removed, turned off or set to another identity provider. For link connections, the built-in service id. Null for other types",
 						"type": ["string", "null"]
 					},
 					"url": {
@@ -35817,11 +35818,13 @@
 				"type": "object",
 				"properties": {
 					"type": {"description": "The type of connection to create", "$ref": "#/components/schemas/ConnectionType"},
-					"identifier": {"type": "string", "description": "The connection identifier (handle or domain)"},
+					"identifier": {"type": "string", "description": "The connection identifier (handle, domain or built-in link provider id)"},
 					"visibility_flags": {
 						"description": "Bitfield controlling who can see this connection",
 						"$ref": "#/components/schemas/Int32Type"
-					}
+					},
+					"link_name": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Display name for a built-in link connection"},
+					"link_url": {"type": "string", "format": "uri", "description": "Profile link for a built-in link connection"}
 				},
 				"required": ["type", "identifier"]
 			},

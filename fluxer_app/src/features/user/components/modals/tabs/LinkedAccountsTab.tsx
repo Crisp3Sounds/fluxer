@@ -21,6 +21,7 @@ import {
 import {
 	AddConnectionModal,
 	type ConnectionChoice,
+	linkProviderChoice,
 	providerChoice,
 } from '@app/features/connection/components/modals/AddConnectionModal';
 import {EditConnectionModal} from '@app/features/connection/components/modals/EditConnectionModal';
@@ -33,6 +34,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {BlueskyIcon} from '@app/features/ui/components/icons/BlueskyIcon';
+import {LinkProviderIcon} from '@app/features/ui/components/icons/LinkProviderIcon';
 import {UnverifiedConnectionIcon} from '@app/features/ui/components/icons/UnverifiedConnectionIcon';
 import {VerifiedConnectionIcon} from '@app/features/ui/components/icons/VerifiedConnectionIcon';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -45,7 +47,7 @@ import {
 	THIS_CONNECTION_HAS_BEEN_VERIFIED_DESCRIPTOR,
 	THIS_CONNECTION_HAS_NOT_BEEN_VERIFIED_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
-import {ConnectionTypes} from '@fluxer/constants/src/ConnectionConstants';
+import {ConnectionTypes, LINK_CONNECTION_PROVIDERS} from '@fluxer/constants/src/ConnectionConstants';
 import {msg, ph} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {DotsSixVerticalIcon, GlobeSimpleIcon, PencilSimpleIcon, TrashIcon, UserListIcon} from '@phosphor-icons/react';
@@ -409,6 +411,23 @@ const LinkedAccountsTab: React.FC = observer(() => {
 									data-flx="user.linked-accounts-tab.platform-icon-button.add-connection"
 								>
 									<ProviderIcon provider={provider} size={28} data-flx="user.linked-accounts-tab.provider-icon" />
+								</button>
+							</Tooltip>
+						))}
+						{LINK_CONNECTION_PROVIDERS.map((provider) => (
+							<Tooltip key={provider.id} text={provider.name} data-flx="user.linked-accounts-tab.tooltip">
+								<button
+									type="button"
+									className={styles.platformIconButton}
+									onClick={() => handleAddConnection(linkProviderChoice(provider.id))}
+									aria-label={i18n._(ADD_CONNECTION_DESCRIPTOR, {providerName: provider.name})}
+									data-flx="user.linked-accounts-tab.platform-icon-button.add-link-connection"
+								>
+									<LinkProviderIcon
+										providerId={provider.id}
+										size={28}
+										data-flx="user.linked-accounts-tab.link-provider-icon"
+									/>
 								</button>
 							</Tooltip>
 						))}

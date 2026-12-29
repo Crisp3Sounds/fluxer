@@ -25,7 +25,10 @@ import {
 	type ConnectionType,
 	ConnectionTypes,
 	ConnectionVisibilityFlags,
+	findLinkConnectionProvider,
 	MAX_CONNECTIONS_PER_USER,
+	MAX_LINK_CONNECTION_NAME_LENGTH,
+	resolveLinkConnectionValues,
 } from '@fluxer/constants/src/ConnectionConstants';
 import {ConflictError} from '@fluxer/errors/src/domains/core/ConflictError';
 
@@ -55,7 +58,7 @@ export class ConnectionService {
 		if (type === ConnectionTypes.BLUESKY) {
 			throw new BlueskyOAuthNotEnabledError();
 		}
-		if (type !== ConnectionTypes.DOMAIN) {
+		if (type !== ConnectionTypes.DOMAIN && type !== ConnectionTypes.LINK) {
 			throw new ConnectionInvalidTypeError();
 		}
 	}
@@ -150,6 +153,43 @@ export class ConnectionService {
 			name: identifier,
 			visibility_flags: visibilityFlags,
 			verification_token: verificationCode,
+			verified: true,
+			verified_at: now,
+			last_verified_at: now,
+		});
+	}
+
+	/** Validates the built-in link service and turns its input into the name and link we store. */
+	prepareLinkConnection(providerId: string, name?: string, url?: string): {name: string; url: string} {
+		const provider = findLinkConnectionProvider(providerId);
+		if (!provider) throw new ConnectionInvalidTypeError();
+		if (!url) throw new ConnectionVerificationFailedError();
+		const values = resolveLinkConnectionValues(provider, url);
+		if (!values) throw new ConnectionVerificationFailedError();
+		const cleanName = Array.from((name ?? '').trim())
+			.slice(0, MAX_LINK_CONNECTION_NAME_LENGTH)
+			.join('');
+		return {name: cleanName || values.name, url: values.url};
+	}
+
+	async createLinkConnection(
+		userId: UserID,
+		providerId: string,
+		name: string,
+		url: string,
+		visibilityFlags: number,
+	): Promise<UserConnectionRow> {
+		const link = this.prepareLinkConnection(providerId, name, url);
+		await this.requireConnectionCreationAllowed(userId, ConnectionTypes.LINK, providerId);
+		const now = new Date();
+		return this.createConnection({
+			user_id: userId,
+			connection_id: randomUUID(),
+			connection_type: ConnectionTypes.LINK,
+			identifier: providerId,
+			name: link.name,
+			visibility_flags: visibilityFlags,
+			verification_token: link.url,
 			verified: true,
 			verified_at: now,
 			last_verified_at: now,

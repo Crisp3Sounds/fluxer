@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
@@ -78,9 +77,10 @@ export const AvatarWithPresence: React.FC<Props> = observer(function AvatarWithP
 	const settingsAllowAnimation = useShouldAnimate({
 		kind: 'avatar',
 		isAnimated: isAnimatableAvatar,
-		isHovering: speakingNow && !Accessibility.useReducedMotion,
+		isHovering: speakingNow,
 	});
-	const wantsAnimatedAvatar = hoverSrc != null && speakingNow && settingsAllowAnimation;
+	// When animations are set to always play, an avatar should move even while its owner is not speaking.
+	const wantsAnimatedAvatar = hoverSrc != null && settingsAllowAnimation;
 	const [loadedAnimatedSrc, setLoadedAnimatedSrc] = useState<string | null>(null);
 	useEffect(() => {
 		if (!hoverSrc || !wantsAnimatedAvatar) return;

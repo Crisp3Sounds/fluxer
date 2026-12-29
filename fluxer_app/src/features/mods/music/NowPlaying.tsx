@@ -4,12 +4,14 @@ import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
 import {Cover} from '@app/features/mods/music/Cover';
 import styles from '@app/features/mods/music/Music.module.css';
 import MusicServer from '@app/features/mods/music/MusicServer';
+import {shareTrackMessage, trackDetails} from '@app/features/mods/music/MusicShare';
+import {shareInChat, useShareChannel} from '@app/features/mods/quest/ShareInChat';
 import Mods from '@app/features/mods/state/Mods';
 import {Button} from '@app/features/ui/button/Button';
 import {Slider} from '@app/features/ui/components/Slider';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import {PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon} from '@phosphor-icons/react';
+import {PauseIcon, PlayIcon, ShareNetworkIcon, SkipBackIcon, SkipForwardIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useState} from 'react';
@@ -39,7 +41,9 @@ function goBack(): void {
 
 export const NowPlaying = observer(function NowPlaying() {
 	const song = MusicServer.currentSong;
-	const trackId = Mods.currentTrack?.id;
+	const track = Mods.currentTrack;
+	const shareChannel = useShareChannel();
+	const trackId = track?.id;
 	const [seconds, setSeconds] = useState(() => secondsOf(trackId));
 	const {musicPlaying, pauseInCalls, volume} = Mods.settings;
 	useEffect(() => {
@@ -63,7 +67,9 @@ export const NowPlaying = observer(function NowPlaying() {
 						{song.title}
 					</strong>
 					<span className={styles.muted} data-flx="mods.music.now-playing.artist">
-						{[song.artist, song.album].filter(Boolean).join(', ')}
+						{[song.artist, song.album, MusicServer.providerLabel ? `on ${MusicServer.providerLabel}` : '']
+							.filter(Boolean)
+							.join(' · ')}
 					</span>
 					<div className={styles.controls} data-flx="mods.music.now-playing.controls">
 						<FocusRing offset={-2} data-flx="mods.music.now-playing.focus-ring.back">
@@ -97,6 +103,21 @@ export const NowPlaying = observer(function NowPlaying() {
 								data-flx="mods.music.now-playing.button.next"
 							>
 								<SkipForwardIcon weight="fill" data-flx="mods.music.now-playing.icon.next" />
+							</button>
+						</FocusRing>
+						<FocusRing offset={-2} data-flx="mods.music.now-playing.focus-ring.share">
+							<button
+								type="button"
+								className={styles.roundButton}
+								aria-label="Share in chat"
+								disabled={!shareChannel || !track}
+								onClick={() => {
+									const details = trackDetails(track, MusicServer.providerLabel);
+									if (shareChannel && details) void shareInChat(shareChannel.id, shareTrackMessage(details));
+								}}
+								data-flx="mods.music.now-playing.button.share"
+							>
+								<ShareNetworkIcon weight="fill" data-flx="mods.music.now-playing.icon.share" />
 							</button>
 						</FocusRing>
 					</div>
