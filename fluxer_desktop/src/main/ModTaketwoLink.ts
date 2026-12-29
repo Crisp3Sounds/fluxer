@@ -188,8 +188,9 @@ export class TaketwoLink {
 	}
 
 	private async refreshInstalled(): Promise<void> {
-		const installed = this.connected || (await findTaketwo(this.options.addressFile)) !== null;
-		this.state = {...this.state, installed};
+		const found = (await findTaketwo(this.options.addressFile)) !== null;
+		// Taketwo may have connected during the look, which settles it.
+		this.state = {...this.state, installed: this.connected || found};
 	}
 
 	private async receive(line: string): Promise<void> {
