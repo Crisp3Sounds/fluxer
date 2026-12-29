@@ -15,6 +15,7 @@ import ModDraft from '@app/features/mods/maker/ModDraft';
 import {ModMaker} from '@app/features/mods/maker/ModMaker';
 import {MusicServerSection} from '@app/features/mods/music/MusicServerSection';
 import {ModLevelsSection} from '@app/features/mods/quest/ModLevelsSection';
+import {ModSeasonsSection} from '@app/features/mods/seasons/ModSeasonsSection';
 import Mods from '@app/features/mods/state/Mods';
 import {ModTaketwoSection} from '@app/features/mods/taketwo/ModTaketwoSection';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -458,6 +459,7 @@ const ModsOverview: React.FC = observer(() => (
 		<MusicServerSection data-flx="mods.mods-tab.music-server-section" />
 		<ModFeelSection data-flx="mods.mods-tab.mod-feel-section" />
 		<ModLookSection data-flx="mods.mods-tab.mod-look-section" />
+		<ModSeasonsSection data-flx="mods.mods-tab.mod-seasons-section" />
 		<ModLevelsSection data-flx="mods.mods-tab.mod-levels-section" />
 		<ModExtrasSection data-flx="mods.mods-tab.mod-extras-section" />
 		<ModTaketwoSection data-flx="mods.mods-tab.mod-taketwo-section" />

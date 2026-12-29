@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import * as NotificationUtils from '@app/features/notification/utils/NotificationUtils';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
+import {openBuildsSettings} from '@app/features/user/commands/UserSettingsModalCommands';
 import {
 	compareModBuildVersions,
 	type ModBuild,
@@ -17,9 +19,12 @@ import {makeAutoObservable, runInAction} from 'mobx';
 
 const logger = new Logger('ModBuilds');
 const ANNOUNCED_KEY = 'fluxer:mods:announced-build';
+const SEEN_KEY = 'fluxer:mods:seen-build';
+const NOTIFY_KEY = 'fluxer:mods:notify-builds';
+const NOTIFICATION_ID = 'mods-new-build';
 const CONFIRM_DELAY_MS = 5_000;
 const FIRST_CHECK_MS = 30_000;
-const CHECK_INTERVAL_MS = 3 * 60 * 60 * 1000;
+const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
 const FAILURE_MESSAGES: Record<Exclude<ModBuildsFailure, 'cancelled'>, string> = {
 	'not-found': "GitHub can't find that. Check the name, and that the repository is public.",
@@ -47,6 +52,9 @@ class ModBuilds {
 	progress: ModBuildProgress | null = null;
 	/** The build being downloaded or switched to. */
 	busyId: string | null = null;
+	/** Shows new builds as Windows notifications. */
+	notifies = AppStorage.getItem(NOTIFY_KEY) !== 'off';
+	private seenId = AppStorage.getItem(SEEN_KEY);
 	private started = false;
 
 	constructor() {
@@ -82,6 +90,22 @@ class ModBuilds {
 		return newest && compareModBuildVersions(newest.version, current.version) > 0 ? newest : null;
 	}
 
+	/** True from when a new build comes out until someone looks at the Builds page. */
+	get hasUnseenUpdate(): boolean {
+		return this.update !== null && this.update.id !== this.seenId;
+	}
+
+	markSeen(): void {
+		if (!this.update || !this.hasUnseenUpdate) return;
+		this.seenId = this.update.id;
+		AppStorage.setItem(SEEN_KEY, this.update.id);
+	}
+
+	setNotifies(notifies: boolean): void {
+		this.notifies = notifies;
+		AppStorage.setItem(NOTIFY_KEY, notifies ? 'on' : 'off');
+	}
+
 	isInstalled(id: string): boolean {
 		return this.state?.installed.some((build) => build.id === id) ?? false;
 	}
@@ -97,9 +121,13 @@ class ModBuilds {
 				this.progress = progress;
 			});
 		});
+		getElectronAPI()?.onNotificationClick((id) => {
+			if (id === NOTIFICATION_ID) openBuildsSettings();
+		});
 		void this.loadState().then(() => {
 			const failed = this.state?.failed;
-			if (failed) this.announce(`failed:${failed.id}`, `“${failed.title}” didn't start, so Fluxer went back.`, true);
+			if (!failed || !this.isNews(`failed:${failed.id}`)) return;
+			ToastCommands.error(`“${failed.title}” didn't start, so Fluxer went back.`);
 		});
 		setTimeout(() => void this.checkForUpdate(), FIRST_CHECK_MS);
 		setInterval(() => void this.checkForUpdate(), CHECK_INTERVAL_MS);
@@ -173,14 +201,24 @@ class ModBuilds {
 		if (!current) return;
 		await this.loadList(current.repo);
 		const {update} = this;
-		if (update) this.announce(update.id, `Update ready: ${update.title}. Get it in Settings, Builds.`, false);
+		if (!update || !this.isNews(update.id)) return;
+		if (!this.notifies) {
+			ToastCommands.success(`Update ready: ${update.title}. Get it in Settings, Builds.`);
+			return;
+		}
+		await NotificationUtils.showNotification({
+			id: NOTIFICATION_ID,
+			title: 'New Fluxer build',
+			body: `${update.title}. Click to see it in Builds.`,
+			playSound: false,
+		});
 	}
 
-	private announce(key: string, message: string, failed: boolean): void {
-		if (AppStorage.getItem(ANNOUNCED_KEY) === key) return;
+	/** True the first time it is asked about something. */
+	private isNews(key: string): boolean {
+		if (AppStorage.getItem(ANNOUNCED_KEY) === key) return false;
 		AppStorage.setItem(ANNOUNCED_KEY, key);
-		if (failed) ToastCommands.error(message);
-		else ToastCommands.success(message);
+		return true;
 	}
 
 	private showFailure(reason: ModBuildsFailure): void {

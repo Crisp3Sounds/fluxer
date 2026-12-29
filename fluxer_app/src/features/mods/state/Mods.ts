@@ -16,6 +16,8 @@ import type {
 	ModTrack,
 	ScreenEffect,
 } from '@app/features/mods/ModTypes';
+import type {ThemeChange} from '@app/features/mods/motion/ThemeChange';
+import {isSeasonId, type SeasonAmount, type SeasonId} from '@app/features/mods/seasons/SeasonRules';
 import type {SoundType} from '@app/features/notification/utils/SoundUtils';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -50,6 +52,14 @@ interface ModSettings {
 	accentColor: number | null;
 	screenEffect: ScreenEffect;
 	phoneLook: boolean;
+	seasonal: boolean;
+	/** Follows the calendar, or shows one all the time. */
+	season: SeasonId | 'auto';
+	seasonAmount: SeasonAmount;
+	/** The ones the calendar skips. */
+	seasonsOff: ReadonlyArray<SeasonId>;
+	themeChange: ThemeChange;
+	flingAvatars: boolean;
 	libraryRevision: number;
 }
 
@@ -77,6 +87,12 @@ const DEFAULT_SETTINGS: ModSettings = {
 	accentColor: null,
 	screenEffect: 'none',
 	phoneLook: true,
+	seasonal: true,
+	season: 'auto',
+	seasonAmount: 'normal',
+	seasonsOff: [],
+	themeChange: 'fade',
+	flingAvatars: true,
 	libraryRevision: 0,
 };
 
@@ -94,6 +110,14 @@ function readSoundChoice(value: unknown): InterfaceSoundChoice {
 
 function readScreenEffect(value: unknown): ScreenEffect {
 	return value === 'scanlines' || value === 'grain' || value === 'vignette' ? value : 'none';
+}
+
+function readThemeChange(value: unknown): ThemeChange {
+	return value === 'spread' || value === 'off' ? value : 'fade';
+}
+
+function readSeasonAmount(value: unknown): SeasonAmount {
+	return value === 'little' || value === 'lots' ? value : 'normal';
 }
 
 function readId(value: unknown): string | null {
@@ -135,6 +159,12 @@ function readSettings(): ModSettings {
 			accentColor: typeof parsed.accentColor === 'number' ? readNumber(parsed.accentColor, 0, 0xffffff) : null,
 			screenEffect: readScreenEffect(parsed.screenEffect),
 			phoneLook: readBoolean(parsed.phoneLook, true),
+			seasonal: readBoolean(parsed.seasonal, true),
+			season: isSeasonId(parsed.season) ? parsed.season : 'auto',
+			seasonAmount: readSeasonAmount(parsed.seasonAmount),
+			seasonsOff: Array.isArray(parsed.seasonsOff) ? parsed.seasonsOff.filter(isSeasonId) : [],
+			themeChange: readThemeChange(parsed.themeChange),
+			flingAvatars: readBoolean(parsed.flingAvatars, true),
 			libraryRevision: typeof parsed.libraryRevision === 'number' ? parsed.libraryRevision : 0,
 		};
 	} catch (error) {

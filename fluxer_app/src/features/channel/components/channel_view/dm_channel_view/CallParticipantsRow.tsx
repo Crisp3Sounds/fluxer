@@ -13,6 +13,7 @@ import {
 	getCallParticipantLayoutMetrics,
 } from '@app/features/channel/components/channel_view/dm_channel_view/shared';
 import dmStyles from '@app/features/channel/components/direct_message/DMChannelView.module.css';
+import {beginAvatarFling, preventPictureDrag} from '@app/features/mods/motion/AvatarFling';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {UserContextMenu} from '@app/features/ui/action_menu/UserContextMenu';
 import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoiceParticipantContextMenu';
@@ -224,6 +225,8 @@ export const CallParticipantsRow = observer(({call, channel, className}: CallPar
 							key={user.id}
 							className={clsx(dmStyles.callParticipant, isRinging && dmStyles.callParticipantRinging)}
 							onContextMenu={(event) => handleContextMenu(event, user)}
+							onPointerDown={beginAvatarFling}
+							onDragStartCapture={preventPictureDrag}
 							aria-label={displayName}
 							layout
 							initial={{opacity: 0, scale: 0.75}}
@@ -234,6 +237,7 @@ export const CallParticipantsRow = observer(({call, channel, className}: CallPar
 						>
 							<div
 								className={dmStyles.callParticipantAvatar}
+								data-avatar-fling
 								data-flx="channel.channel-view.dm-channel-view.call-participants-row.div"
 							>
 								<AvatarWithPresence

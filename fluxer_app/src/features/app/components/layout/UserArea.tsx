@@ -12,6 +12,7 @@ import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHo
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
+import ModBuilds from '@app/features/mods/builds/ModBuilds';
 import {LevelLine} from '@app/features/mods/quest/LevelViews';
 import {UserAreaTaketwoButton} from '@app/features/mods/taketwo/TaketwoButton';
 import {UserAreaMusicButton} from '@app/features/mods/UserAreaMusicButton';
@@ -167,6 +168,7 @@ const UserAreaInner = observer(
 		const settingsLabel = privacySetupPending
 			? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
 			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
+		const showSettingsDot = privacySetupPending || ModBuilds.hasUnseenUpdate;
 		const fluxerVoicePanel = isFluxerVoiceUiActive();
 		let panelChannelId: string | null = null;
 		if (!MobileLayout.enabled) {
@@ -535,10 +537,10 @@ const UserAreaInner = observer(
 									data-flx="app.user-area.user-area-inner.control-button.settings-click"
 								>
 									<GearIcon
-										className={clsx(styles.controlIcon, privacySetupPending && styles.controlIconWithDot)}
+										className={clsx(styles.controlIcon, showSettingsDot && styles.controlIconWithDot)}
 										data-flx="app.user-area.user-area-inner.control-icon--5"
 									/>
-									{privacySetupPending && (
+									{showSettingsDot && (
 										<NotificationDot
 											className={styles.controlDot}
 											data-flx="app.user-area.user-area-inner.privacy-review-dot"

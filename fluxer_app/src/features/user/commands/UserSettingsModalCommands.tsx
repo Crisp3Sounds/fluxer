@@ -38,6 +38,20 @@ function pushUserSettingsModal(): void {
 	);
 }
 
+export function openBuildsSettings(): void {
+	ModalCommands.push(
+		modal(
+			() => (
+				<UserSettingsModal
+					initialTab="builds"
+					data-flx="user.user-settings-modal-commands.open-builds-settings.user-settings-modal"
+				/>
+			),
+			'user-settings',
+		),
+	);
+}
+
 export function preloadUserSettingsModal(): void {
 	void UserSettingsModal.preload();
 }

@@ -34,6 +34,7 @@ import {
 	SUBMIT_FEEDBACK_DESCRIPTOR,
 	WHATS_NEW_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import ModBuilds from '@app/features/mods/builds/ModBuilds';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
@@ -412,6 +413,10 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = observer(
 		const activeTabPanelId = selectedTab ? `settings-tabpanel-${selectedTab}` : undefined;
 		const activeTabId = selectedTab ? `settings-tab-${selectedTab}` : undefined;
 		const privacySetupPending = UserSettings.isPrivacySetupPending();
+		const getAttentionLabel = (type: SettingsTab['type']): string | undefined => {
+			if (type === 'privacy_safety' && privacySetupPending) return i18n._(PRIVACY_REVIEW_NEEDED_DESCRIPTOR);
+			return type === 'builds' && ModBuilds.hasUnseenUpdate ? 'New build' : undefined;
+		};
 		const scrollKey = useMemo(() => {
 			const subtabKey = contentKey ?? initialSubtab ?? 'root';
 			if (isSearchActive) {
@@ -647,11 +652,7 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = observer(
 																		</div>
 																	}
 																	selected={isSelected}
-																	attentionLabel={
-																		tab.type === 'privacy_safety' && privacySetupPending
-																			? i18n._(PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
-																			: undefined
-																	}
+																	attentionLabel={getAttentionLabel(tab.type)}
 																	onClick={() => handleTabSelect(tab.type)}
 																	onRequestContentFocus={focusContentPanel}
 																	id={tabId}

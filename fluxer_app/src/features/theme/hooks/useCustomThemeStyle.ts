@@ -6,6 +6,7 @@ import {
 	ATTACHMENT_URL_REFRESH_MARGIN_MS,
 	readAttachmentUrlSignature,
 } from '@app/features/messaging/utils/AttachmentCdnUrl';
+import {canChangeSmoothly, changeThemeSmoothly, type ThemeChange} from '@app/features/mods/motion/ThemeChange';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {clearRemScaleCache} from '@app/features/theme/layout/RemFromPx';
 import type {ThemeLibraryAsset, ThemeLibraryLocalFileReference} from '@app/features/theme/state/ThemeLibrary';
@@ -21,6 +22,8 @@ import {useEffect, useLayoutEffect, useRef} from 'react';
 const CUSTOM_THEME_STYLE_ELEMENT_ID = 'fluxer-custom-theme-style';
 const INSTANCE_CUSTOM_CSS_ELEMENT_ID = 'fluxer-instance-custom-css';
 const logger = new Logger('useCustomThemeStyle');
+/** Turning one theme off and another on arrives as two changes. Waiting this long makes them one. */
+const SETTLE_MS = 120;
 const SHEET_PREPARE_WAIT_MS = 1_500;
 const UNSIGNED_URL_RETRY_MS = 300_000;
 const SIGNING_TIMEOUT_RETRY_MS = 5_000;
@@ -53,6 +56,7 @@ interface CustomThemeStyleOptions {
 	onMissingReferences: (references: ReadonlyArray<string>) => void;
 	onBlockedUrl: (url: string) => void;
 	onCssRejected: (rejected: boolean) => void;
+	themeChange: ThemeChange;
 }
 
 export function useInstanceCustomCss(instanceCss: string | null, gatedOrigins: ReadonlyArray<string> | null): void {
@@ -126,6 +130,12 @@ interface ThemeCssApplier {
 	resignDue: boolean;
 	resignAtMs: number | null;
 	resignTimer: ReturnType<typeof setTimeout> | null;
+	settleTimer: ReturnType<typeof setTimeout> | null;
+	themeChange: ThemeChange;
+	/** Counts what was written, so a change that was overtaken while fading in is dropped. */
+	writes: number;
+	/** The CSS that is fading in right now. */
+	fadingTo: string | null;
 }
 
 function revokeObjectUrls(objectUrls: ReadonlyArray<string>): void {
@@ -134,7 +144,34 @@ function revokeObjectUrls(objectUrls: ReadonlyArray<string>): void {
 	}
 }
 
-function writeThemeStyle(applier: ThemeCssApplier, css: string, objectUrls: Array<string>): void {
+function writeThemeStyle(
+	applier: ThemeCssApplier,
+	css: string,
+	objectUrls: Array<string>,
+	themeChange: ThemeChange = 'off',
+): void {
+	// Removing a theme can be asked for twice in a row. The second time must not cut the fade short.
+	if (applier.fadingTo === css && objectUrls.length === 0) return;
+	const write = ++applier.writes;
+	const shown = document.getElementById(CUSTOM_THEME_STYLE_ELEMENT_ID)?.textContent ?? '';
+	// The first theme of the session is part of starting up, so it doesn't fade in.
+	if (write === 1 || shown === css || themeChange === 'off') {
+		applier.fadingTo = null;
+		putThemeStyle(applier, css, objectUrls);
+		return;
+	}
+	applier.fadingTo = css;
+	changeThemeSmoothly(themeChange, () => {
+		if (applier.writes === write) {
+			applier.fadingTo = null;
+			putThemeStyle(applier, css, objectUrls);
+		} else if (objectUrls !== applier.objectUrls) {
+			revokeObjectUrls(objectUrls);
+		}
+	});
+}
+
+function putThemeStyle(applier: ThemeCssApplier, css: string, objectUrls: Array<string>): void {
 	const existing = document.getElementById(CUSTOM_THEME_STYLE_ELEMENT_ID);
 	if (!css) {
 		existing?.remove();
@@ -162,7 +199,7 @@ function clearResignSchedule(applier: ThemeCssApplier): void {
 function clearThemeStyle(applier: ThemeCssApplier): void {
 	clearResignSchedule(applier);
 	applier.sheet = null;
-	writeThemeStyle(applier, '', []);
+	writeThemeStyle(applier, '', [], applier.themeChange);
 }
 
 function requestResign(applier: ThemeCssApplier): void {
@@ -239,8 +276,9 @@ async function publishSheet(
 	if (final.rejected) return final;
 	await waitAtMost(Promise.all(final.keptMediaUrls.map(preloadImage)), []);
 	if (isRequestStale(applier)) return null;
+	const isNewLook = applier.sheet?.css !== sheet.css;
 	applier.sheet = {...sheet, signedUrls};
-	writeThemeStyle(applier, final.css, objectUrls);
+	writeThemeStyle(applier, final.css, objectUrls, isNewLook ? applier.themeChange : 'off');
 	scheduleResign(applier, final.keptMediaUrls, timedOut ? SIGNING_TIMEOUT_RETRY_MS : UNSIGNED_URL_RETRY_MS);
 	return final;
 }
@@ -339,6 +377,7 @@ export function useCustomThemeStyle({
 	onMissingReferences,
 	onBlockedUrl,
 	onCssRejected,
+	themeChange,
 }: CustomThemeStyleOptions): void {
 	const applierRef = useRef<ThemeCssApplier>({
 		pending: null,
@@ -349,7 +388,12 @@ export function useCustomThemeStyle({
 		resignDue: false,
 		resignAtMs: null,
 		resignTimer: null,
+		settleTimer: null,
+		themeChange,
+		writes: 0,
+		fadingTo: null,
 	});
+	applierRef.current.themeChange = themeChange;
 	const requestedCssRef = useRef('');
 	useEffect(() => {
 		const handleViolation = (event: SecurityPolicyViolationEvent): void => {
@@ -370,6 +414,8 @@ export function useCustomThemeStyle({
 			window.removeEventListener('online', handleWake);
 			applier.disposed = true;
 			applier.pending = null;
+			if (applier.settleTimer !== null) clearTimeout(applier.settleTimer);
+			applier.settleTimer = null;
 			clearResignSchedule(applier);
 			applier.sheet = null;
 			revokeObjectUrls(applier.objectUrls);
@@ -393,8 +439,17 @@ export function useCustomThemeStyle({
 			onBlockedUrl,
 			onCssRejected,
 		};
-		if (!css) clearThemeStyle(applier);
-		if (!applier.running) void drainThemeCssRequests(applier);
+		const apply = (): void => {
+			applier.settleTimer = null;
+			if (!css) clearThemeStyle(applier);
+			if (!applier.running) void drainThemeCssRequests(applier);
+		};
+		if (applier.settleTimer !== null) clearTimeout(applier.settleTimer);
+		if (applier.writes > 0 && canChangeSmoothly(applier.themeChange)) {
+			applier.settleTimer = setTimeout(apply, SETTLE_MS);
+		} else {
+			apply();
+		}
 	}, [
 		customThemeCss,
 		enabledThemeCss,

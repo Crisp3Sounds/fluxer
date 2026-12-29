@@ -15,6 +15,7 @@ import type {
 	LiveKitCallParticipantsRowProps,
 } from '@app/features/channel/components/channel_view/livekit_dm_channel_view/shared';
 import dmStyles from '@app/features/channel/components/direct_message/DMChannelView.module.css';
+import {beginAvatarFling, preventPictureDrag} from '@app/features/mods/motion/AvatarFling';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {UserContextMenu} from '@app/features/ui/action_menu/UserContextMenu';
 import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoiceParticipantContextMenu';
@@ -170,6 +171,8 @@ export const LiveKitCallParticipantsRow = observer(
 								key={user.id}
 								className={clsx(dmStyles.callParticipant, isRinging && dmStyles.callParticipantRinging)}
 								onContextMenu={(event) => handleContextMenu(event, user)}
+								onPointerDown={beginAvatarFling}
+								onDragStartCapture={preventPictureDrag}
 								aria-label={displayName}
 								layout
 								initial={{opacity: 0, scale: 0.75}}
@@ -180,6 +183,7 @@ export const LiveKitCallParticipantsRow = observer(
 							>
 								<div
 									className={dmStyles.callParticipantAvatar}
+									data-avatar-fling
 									data-flx="channel.channel-view.dm-channel-view.call-participants-row.div"
 								>
 									<AvatarWithPresence

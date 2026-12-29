@@ -37,6 +37,7 @@ import InterfaceSounds from '@app/features/mods/engine/InterfaceSounds';
 import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
 import {ModScreenEffect} from '@app/features/mods/ModVisuals';
 import {PHONE_LAYOUT_CSS, phoneThemeCss} from '@app/features/mods/phone/PhoneLook';
+import {SeasonLayer} from '@app/features/mods/seasons/SeasonLayer';
 import Mods from '@app/features/mods/state/Mods';
 import Taketwo from '@app/features/mods/taketwo/Taketwo';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
@@ -263,6 +264,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 		onMissingReferences: ThemeSettingsState.setMissingReferences,
 		onBlockedUrl: ThemeSettingsState.recordBlockedUrl,
 		onCssRejected: ThemeSettingsState.setCssRejected,
+		themeChange: Accessibility.useReducedMotion ? 'off' : Mods.settings.themeChange,
 	});
 	return (
 		<LayoutVariantProvider value={layoutVariantContextValue} data-flx="app.app.app-wrapper.layout-variant-provider">
@@ -298,6 +300,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 					{overlaysReady && voiceRuntime ? (
 						<voiceRuntime.VoiceRuntimeEffects data-flx="app.app.app-wrapper.voice-runtime-voice-runtime-effects" />
 					) : null}
+					<SeasonLayer data-flx="app.app.app-wrapper.season-layer" />
 					<ModScreenEffect data-flx="app.app.app-wrapper.mod-screen-effect" />
 					{quickCssEditorOpen ? <QuickCssEditorHost data-flx="app.app.app-wrapper.quick-css-editor-host" /> : null}
 				</div>

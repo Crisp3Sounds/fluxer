@@ -33,6 +33,22 @@ export const modsSections = [
 		isAdvanced: false,
 	},
 	{
+		id: 'mods-seasons',
+		tabType: 'mods',
+		label: plainLabel('Seasons and motion'),
+		keywords: [
+			'seasonal events',
+			'snow',
+			'christmas',
+			'halloween',
+			'pumpkins',
+			'theme transition',
+			'fling',
+			'throw icons',
+		],
+		isAdvanced: false,
+	},
+	{
 		id: 'mods-activity',
 		tabType: 'mods',
 		label: plainLabel('Activity status'),

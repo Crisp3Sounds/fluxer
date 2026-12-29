@@ -385,6 +385,10 @@ const PeopleSection: React.FC = observer(() => {
 
 const BuildsSections: React.FC = observer(() => {
 	const isAvailable = ModBuilds.api !== null;
+	const {hasUnseenUpdate} = ModBuilds;
+	useEffect(() => {
+		if (hasUnseenUpdate) ModBuilds.markSeen();
+	}, [hasUnseenUpdate]);
 	useEffect(() => {
 		if (isAvailable) void ModBuilds.refresh().then(() => SharedLibrary.refresh());
 	}, [isAvailable]);
@@ -401,6 +405,13 @@ const BuildsSections: React.FC = observer(() => {
 		<>
 			<SettingsSection id="builds-current" title="This build" data-flx="mods.builds-tab.current.settings-section">
 				<CurrentBuild data-flx="mods.builds-tab.current" />
+				<Switch
+					label="Tell me about new builds"
+					description="Shows a Windows notification when one comes out. The red dot on Settings shows either way."
+					value={ModBuilds.notifies}
+					onChange={ModBuilds.setNotifies}
+					data-flx="mods.builds-tab.current.switch.notifies"
+				/>
 			</SettingsSection>
 			<SettingsSection
 				id="builds-list"
