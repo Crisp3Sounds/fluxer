@@ -58,6 +58,7 @@ import {setNativeStrings} from '@electron/main/MainI18n';
 import {copyRemoteFileToClipboard, parseClipboardWriteFileOptions} from '@electron/main/MediaClipboard';
 import {registerModActivityHandlers} from '@electron/main/ModActivity';
 import {registerModBuildsHandlers} from '@electron/main/ModBuildsIpc';
+import {registerModTaketwoHandlers} from '@electron/main/ModTaketwo';
 import {signalRendererLaunchConfirmed} from '@electron/main/ModuleBootHandoff';
 import {ensureDesktopModule} from '@electron/main/ModuleOnDemand';
 import {
@@ -455,6 +456,7 @@ export function registerIpcHandlers(): void {
 	registerThemeLocalFileHandlers(getMainWindow);
 	registerModBuildsHandlers();
 	registerModActivityHandlers();
+	registerModTaketwoHandlers();
 	ipcMain.handle('desktop-window-behavior-set', (_event, settings: unknown): DesktopWindowBehaviorSettings => {
 		const nextSettings = setDesktopWindowBehaviorSettings(normalizeDesktopWindowBehaviorUpdate(settings));
 		applyDesktopWindowBehaviorSettings();

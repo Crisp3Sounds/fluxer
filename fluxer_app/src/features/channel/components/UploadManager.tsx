@@ -167,6 +167,14 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 		},
 		[channel.id, focusTextarea, i18n, isSlowmodeActive, canAttachFiles, canSendMessages],
 	);
+	useEffect(() => {
+		if (!paneFocused) return;
+		return ComponentBus.subscribe('ATTACH_FILES', (request) => {
+			const {files} = request as {files: Array<File>};
+			void onDrop(files);
+			return true;
+		});
+	}, [onDrop, paneFocused]);
 	const handlePaste = useCallback(
 		(event: ClipboardEvent) => {
 			if (event.defaultPrevented || Modal.hasModalOpen() || isDialogPasteTarget(event.target)) {

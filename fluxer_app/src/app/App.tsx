@@ -38,6 +38,7 @@ import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
 import {ModScreenEffect} from '@app/features/mods/ModVisuals';
 import {PHONE_LAYOUT_CSS, phoneThemeCss} from '@app/features/mods/phone/PhoneLook';
 import Mods from '@app/features/mods/state/Mods';
+import Taketwo from '@app/features/mods/taketwo/Taketwo';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import {Outlet, RouterProvider} from '@app/features/platform/components/router/RouterReact';
 import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
@@ -140,6 +141,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 		ModMusicPlayer.start();
 		InterfaceSounds.start();
 		ModActivity.start();
+		Taketwo.start();
 		ModBuilds.start();
 	}, []);
 	useEffect(() => {

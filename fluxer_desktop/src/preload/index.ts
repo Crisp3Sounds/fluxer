@@ -1,5 +1,10 @@
 import {MOD_ACTIVITY_CHANNELS, type ModActivityAPI} from '@fluxer/desktop_ipc/src/ModActivityContract';
 import {MOD_BUILDS_CHANNELS, type ModBuildProgress, type ModBuildsAPI} from '@fluxer/desktop_ipc/src/ModBuildsContract';
+import {
+	MOD_TAKETWO_CHANNELS,
+	type ModTaketwoAPI,
+	type ModTaketwoEvent,
+} from '@fluxer/desktop_ipc/src/ModTaketwoContract';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -509,6 +514,19 @@ const modActivity: ModActivityAPI = {
 	listPrograms: () => ipcRenderer.invoke(MOD_ACTIVITY_CHANNELS.listPrograms),
 };
 
+const modTaketwo: ModTaketwoAPI = {
+	setEnabled: (enabled) => ipcRenderer.invoke(MOD_TAKETWO_CHANNELS.setEnabled, enabled),
+	command: (command, windowId) => ipcRenderer.invoke(MOD_TAKETWO_CHANNELS.command, command, windowId),
+	listWindows: () => ipcRenderer.invoke(MOD_TAKETWO_CHANNELS.listWindows),
+	readClip: (id) => ipcRenderer.invoke(MOD_TAKETWO_CHANNELS.readClip, id),
+	openDownloadPage: () => ipcRenderer.invoke(MOD_TAKETWO_CHANNELS.openDownloadPage),
+	onEvent: (callback) => {
+		const handler = (_event: Electron.IpcRendererEvent, event: ModTaketwoEvent) => callback(event);
+		ipcRenderer.on(MOD_TAKETWO_CHANNELS.event, handler);
+		return () => ipcRenderer.removeListener(MOD_TAKETWO_CHANNELS.event, handler);
+	},
+};
+
 const modBuilds: ModBuildsAPI = {
 	getState: () => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.getState),
 	addSource: (repo) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.addSource, repo),
@@ -598,6 +616,7 @@ const api: ElectronAPI = {
 	},
 	themeFolderWatch: true,
 	...(IS_OFFLINE_BUILD ? {modBuilds, modActivity} : {}),
+	...(IS_OFFLINE_BUILD && process.platform === 'win32' ? {modTaketwo} : {}),
 	cacheVoiceBackgroundMedia: (options) => ipcRenderer.invoke('voice-background-media-cache:write', options),
 	readVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:read', id),
 	deleteVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:delete', id),

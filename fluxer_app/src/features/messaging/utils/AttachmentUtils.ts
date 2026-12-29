@@ -7,7 +7,7 @@ import {ATTACHMENT_MAX_SIZE_NON_PREMIUM} from '@fluxer/constants/src/LimitConsta
 
 const logger = new Logger('AttachmentUtils');
 
-function getMaxAttachmentFileSize(): number {
+export function getMaxAttachmentFileSize(): number {
 	return LimitResolver.resolve({
 		key: 'max_attachment_file_size',
 		fallback: ATTACHMENT_MAX_SIZE_NON_PREMIUM,

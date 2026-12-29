@@ -13,6 +13,7 @@ import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateC
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
 import {LevelLine} from '@app/features/mods/quest/LevelViews';
+import {UserAreaTaketwoButton} from '@app/features/mods/taketwo/TaketwoButton';
 import {UserAreaMusicButton} from '@app/features/mods/UserAreaMusicButton';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import NetworkReachability from '@app/features/platform/state/NetworkReachability';
@@ -502,6 +503,7 @@ const UserAreaInner = observer(
 								</div>
 							</FocusRing>
 						</Tooltip>
+						<UserAreaTaketwoButton data-flx="app.user-area.user-area-inner.user-area-taketwo-button" />
 						<UserAreaMusicButton data-flx="app.user-area.user-area-inner.user-area-music-button" />
 						<Tooltip
 							text={() => (

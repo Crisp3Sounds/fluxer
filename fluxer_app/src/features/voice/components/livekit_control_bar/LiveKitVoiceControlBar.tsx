@@ -9,6 +9,7 @@ import {GardenButton} from '@app/features/mods/garden/GardenButton';
 import {MovableBar} from '@app/features/mods/MovableBar';
 import {MusicButton} from '@app/features/mods/music/MusicButton';
 import {QuestButton} from '@app/features/mods/quest/QuestButton';
+import {TaketwoButton} from '@app/features/mods/taketwo/TaketwoButton';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
@@ -1038,6 +1039,13 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					activeClassName={styles.buttonCameraOn}
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.quest-button"
+				/>
+			)}
+			{!stageChannel && !isMobile && (
+				<TaketwoButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.taketwo-button"
 				/>
 			)}
 			{!stageChannel && !isMobile && (

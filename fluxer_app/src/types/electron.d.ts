@@ -69,6 +69,7 @@ import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalA
 import type {DesktopRuntimeConfigAPI} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
 import type {ModActivityAPI} from '@fluxer/desktop_ipc/src/ModActivityContract';
 import type {ModBuildsAPI} from '@fluxer/desktop_ipc/src/ModBuildsContract';
+import type {ModTaketwoAPI} from '@fluxer/desktop_ipc/src/ModTaketwoContract';
 import type {DesktopModuleAPI, DesktopUpdateAPI} from '@fluxer/desktop_ipc/src/ModuleContract';
 import type {OtherPlatformTemplateAPI} from '@fluxer/desktop_ipc/src/OtherPlatformTemplateContract';
 import type {DesktopStorageAPI} from '@fluxer/desktop_ipc/src/StorageContract';
@@ -311,6 +312,7 @@ export interface ElectronAPI {
 	themeFolderWatch?: true;
 	modBuilds?: ModBuildsAPI;
 	modActivity?: ModActivityAPI;
+	modTaketwo?: ModTaketwoAPI;
 	cacheVoiceBackgroundMedia?(options: VoiceBackgroundMediaCacheRequest): Promise<VoiceBackgroundMediaCacheResult>;
 	readVoiceBackgroundMedia?(id: string): Promise<VoiceBackgroundMediaReadResult | null>;
 	deleteVoiceBackgroundMedia?(id: string): Promise<void>;

@@ -16,6 +16,7 @@ import {ModMaker} from '@app/features/mods/maker/ModMaker';
 import {MusicServerSection} from '@app/features/mods/music/MusicServerSection';
 import {ModLevelsSection} from '@app/features/mods/quest/ModLevelsSection';
 import Mods from '@app/features/mods/state/Mods';
+import {ModTaketwoSection} from '@app/features/mods/taketwo/ModTaketwoSection';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import rowStyles from '@app/features/theme_settings/ThemesTab.module.css';
 import {Button} from '@app/features/ui/button/Button';
@@ -459,6 +460,7 @@ const ModsOverview: React.FC = observer(() => (
 		<ModLookSection data-flx="mods.mods-tab.mod-look-section" />
 		<ModLevelsSection data-flx="mods.mods-tab.mod-levels-section" />
 		<ModExtrasSection data-flx="mods.mods-tab.mod-extras-section" />
+		<ModTaketwoSection data-flx="mods.mods-tab.mod-taketwo-section" />
 		<ModActivitySection data-flx="mods.mods-tab.mod-activity-section" />
 		<SettingsSection
 			id="mods-parts"

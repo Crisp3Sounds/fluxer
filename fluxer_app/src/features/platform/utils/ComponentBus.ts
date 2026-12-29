@@ -4,6 +4,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import EventEmitter from 'eventemitter3';
 
 export type ComponentActionType =
+	| 'ATTACH_FILES'
 	| 'CHANNEL_DETAILS_OPEN'
 	| 'CHANNEL_MEMBER_LIST_TOGGLE'
 	| 'CHANNEL_PINS_OPEN'

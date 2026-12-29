@@ -10,6 +10,7 @@ import {MovableBar} from '@app/features/mods/MovableBar';
 import {MUSIC_TITLE, MusicButton, openMusic} from '@app/features/mods/music/MusicButton';
 import Progress from '@app/features/mods/quest/Progress';
 import {openQuest, QUEST_TITLE, QuestButton} from '@app/features/mods/quest/QuestButton';
+import {TaketwoButton} from '@app/features/mods/taketwo/TaketwoButton';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -1246,6 +1247,13 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					activeClassName={styles.buttonCameraOn}
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.quest-button"
+				/>
+			)}
+			{!stageChannel && (
+				<TaketwoButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.taketwo-button"
 				/>
 			)}
 			{!stageChannel && (

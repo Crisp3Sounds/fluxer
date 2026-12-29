@@ -54,6 +54,7 @@ import type {
 } from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
 import type {ModActivityAPI} from '@fluxer/desktop_ipc/src/ModActivityContract';
 import type {ModBuildsAPI} from '@fluxer/desktop_ipc/src/ModBuildsContract';
+import type {ModTaketwoAPI} from '@fluxer/desktop_ipc/src/ModTaketwoContract';
 
 export type * from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
 
@@ -307,6 +308,7 @@ export interface ElectronAPI {
 	themeFolderWatch: true;
 	modBuilds?: ModBuildsAPI;
 	modActivity?: ModActivityAPI;
+	modTaketwo?: ModTaketwoAPI;
 	cacheVoiceBackgroundMedia: (options: VoiceBackgroundMediaCacheRequest) => Promise<VoiceBackgroundMediaCacheResult>;
 	readVoiceBackgroundMedia: (id: string) => Promise<VoiceBackgroundMediaReadResult | null>;
 	deleteVoiceBackgroundMedia: (id: string) => Promise<void>;
