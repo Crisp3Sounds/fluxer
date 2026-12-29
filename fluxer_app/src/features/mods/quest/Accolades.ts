@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {levelProgress, MAX_LEVEL, PRESTIGE_LEVEL} from '@app/features/mods/quest/LevelRules';
-import {MASTER_PRESTIGE} from '@app/features/mods/quest/PrestigeRules';
+import {levelProgress, MAX_LEVEL} from '@app/features/mods/quest/LevelRules';
+import {MASTER_PRESTIGE, PRESTIGE_LEVEL} from '@app/features/mods/quest/PrestigeRules';
 import type {ProgressState} from '@app/features/mods/quest/ProgressState';
 
 export const ACCOLADES = [
