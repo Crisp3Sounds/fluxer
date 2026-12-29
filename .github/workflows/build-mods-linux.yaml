@@ -1,0 +1,222 @@
+name: build mods (linux)
+
+# Builds this fork's whole desktop app for Linux x64 as one installable Flatpak, and puts it in the "Fluxer Mods for
+# Linux" release, replacing the last one. Needed for changes to the desktop app itself; people who have it get interface
+# changes from Settings > Builds. The steps follow build-desktop.yaml without its installers and update feeds.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-mods-linux
+  cancel-in-progress: true
+
+env:
+  BUILD_CHANNEL: stable
+  NODE_ENV: production
+  FLUXER_DESKTOP_PRODUCTION: "true"
+  FLUXER_OFFLINE: "1"
+
+jobs:
+  renderer:
+    name: Build the app's interface
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+
+      - name: Pick a version
+        id: version
+        run: |
+          version="$(date -u +%Y.%-m%d).$((10#$(date -u +%H%M)))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
+
+      # WASM is most of the build time and rarely changes, so finished files are kept between runs.
+      - name: Look for finished WASM files
+        id: wasm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            fluxer_app/pkgs/libfluxcore
+            fluxer_app/pkgs/libfluxwebp
+            fluxer_app/pkgs/markdown_parser
+            fluxer_voice/client/generated
+          key: mods-wasm-1-${{ hashFiles('**/Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'tools/ci/src/app_wasm.rs', 'fluxer_app/rust/**', 'fluxer_voice/wasm/**', 'fluxer_voice/wasm-playout/**', 'fluxer_voice/**/*.rs', 'fluxer_common/**/*.rs') }}
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        if: steps.wasm.outputs.cache-hit != 'true'
+        with:
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
+
+      - name: Skip building WASM
+        if: steps.wasm.outputs.cache-hit == 'true'
+        run: echo "FLUXER_CI_BIN=$GITHUB_WORKSPACE/tools/mods/skip-wasm.sh" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Install pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+
+      - name: Install dependencies
+        env:
+          NODE_ENV: development
+        run: pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
+
+      - name: Build
+        working-directory: fluxer_desktop
+        run: node scripts/build.mjs --shared-assets
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: renderer
+          path: fluxer_desktop/dist/renderer
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  linux:
+    name: Build the Linux app
+    needs: renderer
+    # The app has to run on systems as old as the one it's built on.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      BUILD_VERSION: ${{ needs.renderer.outputs.version }}
+      ARCH: x64
+      ELECTRON_ARCH: x64
+    steps:
+      - name: Checkout build helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: _ci
+
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: source
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: "1.100.1"
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Point the build steps at the source
+        run: echo "WORKDIR=$GITHUB_WORKSPACE/source" >> "$GITHUB_ENV"
+
+      - name: Set up pnpm
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step setup_pnpm
+
+      - name: Install Linux dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step install_linux_deps
+
+      - name: Install dependencies
+        working-directory: source/fluxer_desktop
+        env:
+          NODE_ENV: development
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step install_dependencies
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: renderer
+          path: source/fluxer_desktop/dist/renderer
+
+      - name: Build the desktop shell
+        working-directory: source/fluxer_desktop
+        run: node scripts/build.mjs --use-shared-renderer
+
+      # Fluxer's own Electron lives in the official repository's releases, which a fork doesn't have.
+      - name: Download Electron
+        working-directory: source/fluxer_desktop
+        run: |
+          mkdir -p "$RUNNER_TEMP/electron"
+          tag="$(jq -er .releaseTag electron/runtime.json)"
+          version="$(jq -er .electronVersion electron/runtime.json)"
+          for kind in zip fluxer.json; do
+            name="electron-v$version-linux-$ELECTRON_ARCH.$kind"
+            curl -fsSL --retry 5 -o "$RUNNER_TEMP/electron/$name" "https://github.com/fluxerapp/fluxer/releases/download/$tag/$name"
+          done
+
+      - name: Package
+        working-directory: source/fluxer_desktop
+        env:
+          FLUXER_ELECTRON_DIST: ${{ runner.temp }}/electron
+        run: pnpm exec electron-builder --config electron-builder.config.cjs --linux tar.gz --x64
+
+      - name: Check that the app starts
+        working-directory: source/fluxer_desktop
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step verify_bundled_renderer_linux
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-app
+          path: source/fluxer_desktop/dist-electron/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    name: Make the Flatpak and publish it
+    needs: [renderer, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.renderer.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: linux-app
+          path: ${{ runner.temp }}/linux
+
+      - name: Install Flatpak tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils ostree
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub \
+            org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.electronjs.Electron2.BaseApp//25.08
+
+      - name: Make the Flatpak
+        run: |
+          sudo tools/mods/make-flatpak.sh "$VERSION" "$RUNNER_TEMP"/linux/*.tar.gz "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak"
+          sudo chown "$USER" "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak"
+
+      # A release of its own, because the Builds page releases are cleaned up as new ones arrive.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view fluxer-mods-linux >/dev/null 2>&1 || gh release create fluxer-mods-linux --latest=false \
+            --target "$GITHUB_SHA" --title "Fluxer Mods for Linux" \
+            --notes "Download the .flatpak file and open it, or run: flatpak install --user fluxer-mods-linux-x64.flatpak"
+          gh release upload fluxer-mods-linux "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak" --clobber
