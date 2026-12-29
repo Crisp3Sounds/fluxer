@@ -447,6 +447,7 @@ export const UserAreaPopout = observer(() => {
 						data-flx="app.floating.user-area-popout.profile-card-banner"
 					/>
 					<UserProfileBadges
+						userId={currentUser.id}
 						badges={profile?.profileBadges ?? []}
 						onEditBadges={canEditOwnProfileBadges(currentUser.id, profile) ? openBadgeSettings : undefined}
 						data-flx="app.floating.user-area-popout.user-profile-badges"

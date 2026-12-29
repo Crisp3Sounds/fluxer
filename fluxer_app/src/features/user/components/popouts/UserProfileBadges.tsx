@@ -3,6 +3,7 @@
 import {handleExternalLinkAuxClick} from '@app/features/messaging/utils/ExternalLinkUtils';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import {openInAppOrExternalUrl} from '@app/features/messaging/utils/InAppLinkUtils';
+import {funBadgesOf} from '@app/features/mods/badges/FunBadges';
 import * as PremiumModalCommands from '@app/features/premium/commands/PremiumModalCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -26,6 +27,8 @@ import {useEffect, useState} from 'react';
 
 interface UserProfileBadgesProps {
 	badges: ReadonlyArray<ProfileBadgeResponse>;
+	/** Whose profile this is, for the badges this build adds. */
+	userId?: string;
 	isModal?: boolean;
 	isMobile?: boolean;
 	maxVisible?: number;
@@ -154,7 +157,8 @@ function opensPremiumModal(badge: ProfileBadgeResponse): boolean {
 
 export const UserProfileBadges: React.FC<UserProfileBadgesProps> = observer(
 	({
-		badges,
+		badges: ownBadges,
+		userId,
 		isModal = false,
 		isMobile = false,
 		maxVisible,
@@ -162,6 +166,7 @@ export const UserProfileBadges: React.FC<UserProfileBadgesProps> = observer(
 		'data-flx': dataFlx = 'user.user-profile-badges',
 	}) => {
 		const {i18n} = useLingui();
+		const badges = [...funBadgesOf(userId), ...ownBadges];
 		const limit = maxVisible ?? (isModal && !isMobile ? WIDE_VISIBLE_BADGES : COMPACT_VISIBLE_BADGES);
 		const visible = badges.length > limit ? badges.slice(0, limit) : badges;
 		const hidden = badges.length - visible.length;

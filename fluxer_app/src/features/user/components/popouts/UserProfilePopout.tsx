@@ -288,6 +288,7 @@ export const UserProfilePopout: React.FC<UserProfilePopoutProps> = observer(
 		};
 		const profileBadges = !isWebhook && (
 			<UserProfileBadges
+				userId={user.id}
 				badges={visibleProfileBadges}
 				onEditBadges={canEditOwnProfileBadges(user.id, profile) ? handleEditBadges : undefined}
 				data-flx="user.user-profile-popout.user-profile-badges"

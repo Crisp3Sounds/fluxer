@@ -144,6 +144,7 @@ export const YouPage = observer(({onAvatarClick}: YouPageProps) => {
 										</span>
 										<div className={styles.badgesWrapper} data-flx="app.you-page.badges-wrapper">
 											<UserProfileBadges
+												userId={user.id}
 												badges={profile?.profileBadges ?? []}
 												maxVisible={15}
 												isModal={true}

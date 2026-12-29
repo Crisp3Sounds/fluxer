@@ -280,6 +280,7 @@ export const DMWelcomeSection: React.FC<DMWelcomeSectionProps> = observer(functi
 					</button>
 				</FocusRing>
 				<UserProfileBadges
+					userId={userId}
 					badges={profile?.profileBadges ?? []}
 					maxVisible={7}
 					isModal={true}

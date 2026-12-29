@@ -60,6 +60,7 @@ interface ModSettings {
 	seasonsOff: ReadonlyArray<SeasonId>;
 	themeChange: ThemeChange;
 	flingAvatars: boolean;
+	funBadges: boolean;
 	libraryRevision: number;
 }
 
@@ -93,6 +94,7 @@ const DEFAULT_SETTINGS: ModSettings = {
 	seasonsOff: [],
 	themeChange: 'fade',
 	flingAvatars: true,
+	funBadges: true,
 	libraryRevision: 0,
 };
 
@@ -165,6 +167,7 @@ function readSettings(): ModSettings {
 			seasonsOff: Array.isArray(parsed.seasonsOff) ? parsed.seasonsOff.filter(isSeasonId) : [],
 			themeChange: readThemeChange(parsed.themeChange),
 			flingAvatars: readBoolean(parsed.flingAvatars, true),
+			funBadges: readBoolean(parsed.funBadges, true),
 			libraryRevision: typeof parsed.libraryRevision === 'number' ? parsed.libraryRevision : 0,
 		};
 	} catch (error) {

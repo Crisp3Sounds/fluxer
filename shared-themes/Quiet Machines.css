@@ -1,8 +1,8 @@
 /*
  * @name Quiet Machines
- * @description Inspired by the menus in NieR: Automata. Faded sand paper, dark ink bars that sweep across what you point at, square markers and thin ruled lines. Fan-made.
+ * @description Inspired by the menus in NieR: Automata. Faded sand paper, ink that slowly fades in over what you point at, blinking square markers and thin drifting lines. Fan-made.
  * @author Crisp3
- * @version 1.0
+ * @version 1.2
  * @tags light, sci-fi, nier, minimal
  */
 
@@ -31,9 +31,18 @@ html:root:root {
 
 	--qm-font: "FOT-Rodin Pro", "Zen Kaku Gothic New", "Yu Gothic UI", "Segoe UI", sans-serif;
 
-	--qm-sweep: 190ms;           /* how fast the ink sweeps across */
+	--qm-fade-in: 450ms;         /* how slowly the ink fades in over a row */
+	--qm-fade-out: 900ms;        /* and back out */
+	--qm-blink: 2.4s;            /* one blink of a square marker */
 	--qm-turn: 320s;             /* one full turn of the dial; bigger is slower */
-	--qm-motion: running;        /* change to paused to stop the dial */
+	--qm-motion: running;        /* change to paused to stop the dial, squares and lines */
+}
+
+/* How far a row has faded to ink, from 0 to 1. Its text turns light partway, so it stays readable. */
+@property --qm-on {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
 }
 
 /* ---- Fluxer's own variables ---- */
@@ -273,8 +282,9 @@ html:root [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"][c
 }
 
 /* ---------------------------------------------------------------
-   ROWS. Each one is a flat bar. Point at it and ink sweeps across
-   from the left, with a thin line above and below.
+   ROWS. Each one is a flat bar. Point at it and ink fades in slowly
+   while a thin line draws itself above and below. Move away and it
+   fades back out.
    --------------------------------------------------------------- */
 html:root :is(
 	[data-flx="app.generic-channel-item.long-pressable.click"],
@@ -284,14 +294,26 @@ html:root :is(
 	[role="option"],
 	[role^="menuitem"]
 ) {
+	--qm-on: 0;
+	--qm-text-on: calc(clamp(0, (var(--qm-on) - 0.28) * 3.4, 1) * 100%);
+	--qm-row-text: color-mix(in srgb, var(--or-on-signal) var(--qm-text-on), var(--qm-ink));
+	--qm-row-soft: color-mix(in srgb, var(--or-on-signal) var(--qm-text-on), var(--qm-ink-soft));
+	--qm-row-ink: color-mix(in srgb, var(--or-signal) calc(var(--qm-on) * 100%), transparent);
+	--text-primary: var(--qm-row-text);
+	--text-secondary: var(--qm-row-text);
+	--text-tertiary: var(--qm-row-soft);
+	--text-primary-muted: var(--qm-row-soft);
+	--text-tertiary-muted: var(--qm-row-soft);
+	--text-tertiary-secondary: var(--qm-row-soft);
+	--surface-interactive-selected-color: var(--qm-row-text);
 	border-radius: 0 !important;
 	background-image:
-		linear-gradient(var(--or-signal), var(--or-signal)),
+		linear-gradient(var(--qm-row-ink), var(--qm-row-ink)),
 		linear-gradient(var(--or-signal), var(--or-signal)),
 		linear-gradient(var(--or-signal), var(--or-signal)) !important;
 	background-repeat: no-repeat !important;
-	background-position: 0 50%, 0 0, 0 100% !important;
-	background-size: 0 calc(100% - 6px), 0 1px, 0 1px !important;
+	background-position: 0 50%, 0 0, 100% 100% !important;
+	background-size: 100% calc(100% - 6px), calc(var(--qm-on) * 100%) 1px, calc(var(--qm-on) * 100%) 1px !important;
 }
 
 html:root [data-flx="app.generic-channel-item.long-pressable.click"] {
@@ -307,19 +329,12 @@ html:root :is(
 	[role="option"],
 	[role^="menuitem"]
 ):is(:hover, [data-highlighted], [data-focused], [class*="channelItemSelected"], [aria-selected="true"], [aria-current="page"]):not([aria-disabled="true"], [data-disabled]) {
-	--text-primary: var(--or-on-signal);
-	--text-secondary: var(--or-on-signal);
-	--text-tertiary: var(--or-on-signal);
-	--text-primary-muted: var(--or-on-signal);
-	--text-tertiary-muted: var(--or-on-signal);
-	--text-tertiary-secondary: var(--or-on-signal);
-	--surface-interactive-selected-color: var(--or-on-signal);
+	--qm-on: 1;
 	--control-button-danger-text: #f0b9a4;
 	--status-danger: #f0b9a4;
 	--status-online: #a9c48f;
 	background-color: transparent !important;
-	background-size: 100% calc(100% - 6px), 100% 1px, 100% 1px !important;
-	color: var(--or-on-signal) !important;
+	color: var(--qm-row-text) !important;
 }
 
 html:root :is(
@@ -494,17 +509,21 @@ html:root [data-flx^="app.user-area.user-area-inner."] {
 	border-radius: 0;
 }
 
-/* ---- Motion. Off when Fluxer's reduced motion setting is on ---- */
-@keyframes qm-turn {
-	to { transform: rotate(360deg); }
-}
+/* ---------------------------------------------------------------
+   MOTION. All of it stops when Fluxer's reduced motion setting is on,
+   and rests while another window is in front.
+   --------------------------------------------------------------- */
 
-html:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::before {
-	animation: qm-turn var(--qm-turn) linear infinite paused;
-}
-
-html.window-focused:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::before {
-	animation-play-state: var(--qm-motion);
+/* Slow fades. Going out takes twice as long as coming in. */
+html:root:not(.reduced-motion) :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-settings-sidebar-item="true"],
+	[role="option"],
+	[role^="menuitem"]
+) {
+	transition: --qm-on var(--qm-fade-out) ease-out, background-color var(--qm-fade-out) ease-out !important;
 }
 
 html:root:not(.reduced-motion) :is(
@@ -515,7 +534,128 @@ html:root:not(.reduced-motion) :is(
 	[role="option"],
 	[role^="menuitem"]
 ):is(:hover, [data-highlighted]) {
-	transition: background-size var(--qm-sweep) cubic-bezier(0.2, 0.8, 0.2, 1), color 90ms linear !important;
+	transition: --qm-on var(--qm-fade-in) ease-out, background-color var(--qm-fade-in) ease-out !important;
+}
+
+html:root:not(.reduced-motion) :is(
+	[data-flx="channel.member-list-item.name"],
+	[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"],
+	[class*="Button.module__button"]
+) {
+	transition: color var(--qm-fade-out) ease-out, background-color var(--qm-fade-out) ease-out, filter var(--qm-fade-out) ease-out;
+}
+
+html:root:not(.reduced-motion) :is(
+	[data-flx="channel.member-list-item.focus-ring-wrapper"]:hover [data-flx="channel.member-list-item.name"],
+	[data-flx^="app.sidebar-nav."]:hover [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"],
+	[class*="Button.module__button"]:hover
+) {
+	transition-duration: var(--qm-fade-in);
+}
+
+/* Two thin lines cross the paper and drift slowly, with an open square where they meet. */
+[data-flx="app.guilds-layout.guilds-layout"]::after {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	pointer-events: none;
+	inset: -100%;
+	background:
+		linear-gradient(var(--or-signal), var(--or-signal)) 50% 50% / 5px 5px no-repeat,
+		linear-gradient(var(--qm-paper), var(--qm-paper)) 50% 50% / 15px 15px no-repeat,
+		linear-gradient(var(--or-signal), var(--or-signal)) 50% 50% / 17px 17px no-repeat,
+		linear-gradient(var(--or-signal), var(--or-signal)) 50% 50% / 100% 1px no-repeat,
+		linear-gradient(var(--or-signal), var(--or-signal)) 50% 50% / 1px 100% no-repeat;
+	opacity: 0.2;
+	transform: translate(9%, 6%);
+}
+
+/* A short dash of ink runs along the line under the channel name. */
+[data-flx="channel.channel-header.header-wrapper"] {
+	position: relative;
+}
+
+[data-flx="channel.channel-header.header-wrapper"]::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 -2px 0;
+	height: 3px;
+	pointer-events: none;
+	background: linear-gradient(90deg, transparent calc(100% - 64px), var(--or-signal) 0);
+	opacity: 0;
+	transform: translateX(calc(-100% + 64px));
+}
+
+/* A blinking square after the channel name, like a cursor waiting for you. */
+[data-flx="channel.channel-header.channel-name--8"]::after {
+	content: "";
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-inline-start: 10px;
+	vertical-align: 0.12em;
+	background: var(--or-signal);
+}
+
+/* A small square in the corner of the message box that blinks while you write. */
+[data-flx="channel.lexical-channel-textarea-content.textarea-outer"] {
+	background:
+		linear-gradient(var(--qm-line-strong), var(--qm-line-strong)) 0 0 / 7px 7px no-repeat,
+		var(--qm-sheet);
+}
+
+@keyframes qm-turn {
+	to { transform: rotate(360deg); }
+}
+
+@keyframes qm-blink {
+	0%, 56% { opacity: 1; }
+	62%, 94% { opacity: 0.12; }
+	100% { opacity: 1; }
+}
+
+@keyframes qm-drift {
+	0% { transform: translate(9%, 6%); }
+	27% { transform: translate(-7%, 8%); }
+	52% { transform: translate(-11%, -5%); }
+	78% { transform: translate(5%, -8%); }
+	100% { transform: translate(9%, 6%); }
+}
+
+@keyframes qm-run {
+	0% { transform: translateX(calc(-100% + 64px)); opacity: 0; }
+	5% { opacity: 1; }
+	42% { opacity: 1; }
+	47%, 100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes qm-corner {
+	0%, 50% { background-size: 7px 7px, auto; }
+	50.01%, 100% { background-size: 0 0, auto; }
+}
+
+html:not(.reduced-motion) {
+	& [data-flx="app.guilds-layout.guilds-layout"]::before { animation: qm-turn var(--qm-turn) linear infinite paused; }
+	& [data-flx="app.guilds-layout.guilds-layout"]::after { animation: qm-drift 150s ease-in-out infinite paused; }
+	& [data-flx="channel.channel-header.header-wrapper"]::after { animation: qm-run 13s cubic-bezier(0.45, 0, 0.3, 1) infinite paused; }
+	& [data-flx="channel.channel-header.channel-name--8"]::after { animation: qm-blink var(--qm-blink) linear infinite paused; }
+	& :is([data-flx="app.channel-item-content.category-name"], [data-flx="channel.member-list-group-header"])::before { animation: qm-blink calc(var(--qm-blink) * 2) linear infinite paused; }
+	& [data-flx="channel.lexical-channel-textarea-content.textarea-outer"]:focus-within { animation: qm-corner 1.2s linear infinite paused; }
+}
+
+/* Squares further down blink a little later, so they never all go at once. */
+:nth-child(3n + 2) > * [data-flx="app.channel-item-content.category-name"]::before,
+:nth-child(3n + 2) > [data-flx="channel.member-list-group-header"]::before { animation-delay: -1.7s !important; }
+:nth-child(3n) > * [data-flx="app.channel-item-content.category-name"]::before,
+:nth-child(3n) > [data-flx="channel.member-list-group-header"]::before { animation-delay: -3.1s !important; }
+
+html.window-focused:not(.reduced-motion) {
+	& [data-flx="app.guilds-layout.guilds-layout"]::before,
+	& [data-flx="app.guilds-layout.guilds-layout"]::after,
+	& [data-flx="channel.channel-header.header-wrapper"]::after,
+	& [data-flx="channel.channel-header.channel-name--8"]::after,
+	& :is([data-flx="app.channel-item-content.category-name"], [data-flx="channel.member-list-group-header"])::before,
+	& [data-flx="channel.lexical-channel-textarea-content.textarea-outer"]:focus-within { animation-play-state: var(--qm-motion); }
 }
 
 /* ---- Calls ----

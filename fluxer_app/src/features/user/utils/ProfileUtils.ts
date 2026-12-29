@@ -59,6 +59,7 @@ export function customBadgeImageUrl(assetUrl: string): string {
 
 export function profileBadgeImageUrl(badge: Pick<ProfileBadgeResponse, 'asset' | 'asset_url'>): string | null {
 	if (badge.asset !== null) return `${RuntimeConfig.staticCdnEndpoint}/badges/${badge.asset}.webp`;
+	if (badge.asset_url?.startsWith('data:')) return badge.asset_url;
 	if (badge.asset_url) return customBadgeImageUrl(badge.asset_url);
 	return null;
 }

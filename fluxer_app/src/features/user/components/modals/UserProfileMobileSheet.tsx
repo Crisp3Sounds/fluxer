@@ -610,6 +610,7 @@ const UserProfileMobileSheetContent: React.FC<UserProfileMobileSheetContentProps
 														data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.badges-wrapper"
 													>
 														<UserProfileBadges
+															userId={user.id}
 															badges={profile.profileBadges}
 															isModal={true}
 															isMobile={true}

@@ -255,6 +255,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = observer(
 							data-flx="user.profile.profile-preview.profile-card-banner"
 						/>
 						<UserProfileBadges
+							userId={user.id}
 							badges={mockProfile.profileBadges}
 							data-flx="user.profile.profile-preview.user-profile-badges"
 						/>

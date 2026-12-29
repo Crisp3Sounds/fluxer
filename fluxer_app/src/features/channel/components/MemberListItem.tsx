@@ -11,6 +11,7 @@ import {useMemberListCustomStatus} from '@app/features/member/hooks/useMemberLis
 import {useMemberListMobile} from '@app/features/member/hooks/useMemberListMobile';
 import {useMemberListPresence} from '@app/features/member/hooks/useMemberListPresence';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
+import {DeveloperMark} from '@app/features/mods/badges/DeveloperMark';
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {GroupDMMemberContextMenu} from '@app/features/ui/action_menu/GroupDMContextMenu';
 import {GuildMemberContextMenu} from '@app/features/ui/action_menu/GuildMemberContextMenu';
@@ -241,6 +242,7 @@ export const MemberListItem: React.FC<MemberListItemProps> = observer((props) =>
 										</Tooltip>
 									</div>
 								)}
+								<DeveloperMark userId={user.id} data-flx="channel.member-list-item.developer-mark" />
 								{user.bot && (
 									<UserTag
 										className={styles.userTag}

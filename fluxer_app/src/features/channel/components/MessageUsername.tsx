@@ -8,6 +8,7 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {DeveloperMark} from '@app/features/mods/badges/DeveloperMark';
 import {nameColorOf} from '@app/features/mods/extras/ExtraRules';
 import Extras from '@app/features/mods/extras/Extras';
 import extraStyles from '@app/features/mods/extras/Extras.module.css';
@@ -82,6 +83,9 @@ export const MessageUsername = observer(
 							{username}
 						</span>
 					)}
+					{message.webhookId == null && !previewName ? (
+						<DeveloperMark userId={user.id} data-flx="channel.message-username.developer-mark" />
+					) : null}
 				</span>
 			</FocusRing>
 		);

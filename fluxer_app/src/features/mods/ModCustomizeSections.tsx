@@ -259,6 +259,13 @@ export const ModLookSection: React.FC = observer(() => {
 					onChange={(phoneLook) => Mods.update({phoneLook})}
 					data-flx="mods.mod-customize-sections.mod-look-section.switch.phone-look"
 				/>
+				<Switch
+					label="Fun badges"
+					description="Adds small badges to profiles, like Moonstruck for joining under a full moon. Only people on this build see them."
+					value={settings.funBadges}
+					onChange={(funBadges) => Mods.update({funBadges})}
+					data-flx="mods.mod-customize-sections.mod-look-section.switch.fun-badges"
+				/>
 				<ColorPickerField
 					label="Accent color"
 					description={
