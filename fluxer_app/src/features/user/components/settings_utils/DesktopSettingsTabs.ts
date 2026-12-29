@@ -3,6 +3,7 @@
 import FavoritesSettingsTab from '@app/features/favorites/components/FavoritesSettings';
 import {BuildsTab} from '@app/features/mods/builds/BuildsTab';
 import {ModsTab} from '@app/features/mods/ModsTab';
+import {MusicTab} from '@app/features/mods/music/MusicTab';
 import {ThemesTab} from '@app/features/theme_settings/ThemesTab';
 import {AccessibilityTab} from '@app/features/user/components/modals/tabs/AccessibilityTab';
 import AccountSecurityTab from '@app/features/user/components/modals/tabs/AccountSecurityTab';
@@ -43,6 +44,7 @@ const DESKTOP_TAB_COMPONENTS: Partial<Record<UserSettingsTabType, React.Componen
 	linked_accounts: LinkedAccountsTab,
 	appearance: AppearanceTab,
 	themes: ThemesTab,
+	music: MusicTab,
 	mods: ModsTab,
 	builds: BuildsTab,
 	accessibility: AccessibilityTab,

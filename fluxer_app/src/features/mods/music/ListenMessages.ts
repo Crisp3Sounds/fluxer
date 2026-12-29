@@ -14,6 +14,7 @@ export interface SharedSong {
 	take: number;
 	title: string;
 	artist: string;
+	provider?: string;
 	lengthMs: number;
 	positionMs: number;
 	isPlaying: boolean;
@@ -45,12 +46,21 @@ export function parseListenMessage(value: unknown): ListenMessage | null {
 	if (value.kind === 'stopped' || value.kind === 'leave') return {kind: value.kind};
 	if (value.kind === 'join') return {kind: 'join', startOver: value.startOver === true};
 	if (value.kind !== 'song' || !isRecord(value.song)) return null;
-	const {take, title, artist, lengthMs, positionMs, isPlaying} = value.song;
+	const {take, title, artist, provider, lengthMs, positionMs, isPlaying} = value.song;
 	if (!isWhole(take, HIGHEST_TAKE) || !isWhole(lengthMs, LONGEST_MS) || !isWhole(positionMs, LONGEST_MS)) return null;
 	if (typeof title !== 'string' || typeof artist !== 'string' || typeof isPlaying !== 'boolean') return null;
+	if (provider !== undefined && typeof provider !== 'string') return null;
 	return {
 		kind: 'song',
-		song: {take, title: shorten(title), artist: shorten(artist), lengthMs, positionMs, isPlaying},
+		song: {
+			take,
+			title: shorten(title),
+			artist: shorten(artist),
+			...(provider ? {provider: shorten(provider)} : {}),
+			lengthMs,
+			positionMs,
+			isPlaying,
+		},
 	};
 }
 

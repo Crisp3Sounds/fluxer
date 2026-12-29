@@ -71,10 +71,15 @@ function showAuthorizePage(pending: Window | null, authorizeUrl: string): void {
 	else window.open(authorizeUrl, '_blank', 'noopener,noreferrer');
 }
 
-function connectionCreateRequest(type: ConnectionType, identifier: string): CreateConnectionRequest {
+function connectionCreateRequest(
+	type: ConnectionType,
+	identifier: string,
+	link?: {name: string; url: string},
+): CreateConnectionRequest {
 	return {
 		type,
 		identifier,
+		...(link ? {link_name: link.name, link_url: link.url} : {}),
 	};
 }
 
@@ -123,10 +128,11 @@ export async function initiateConnection(
 	i18n: I18n,
 	type: ConnectionType,
 	identifier: string,
+	link?: {name: string; url: string},
 ): Promise<ConnectionVerificationResponse> {
 	try {
 		const response = await http.post<ConnectionVerificationResponse>(Endpoints.CONNECTIONS, {
-			body: connectionCreateRequest(type, identifier),
+			body: connectionCreateRequest(type, identifier, link),
 		});
 		logger.debug(`Successfully initiated connection: ${type}/${identifier}`);
 		return response.body;

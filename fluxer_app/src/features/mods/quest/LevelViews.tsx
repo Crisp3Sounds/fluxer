@@ -3,7 +3,7 @@
 import {Bar} from '@app/features/mods/quest/Bar';
 import {levelProgress, rankOf} from '@app/features/mods/quest/LevelRules';
 import {PrestigeBadge} from '@app/features/mods/quest/PrestigeBadge';
-import {prestigeName} from '@app/features/mods/quest/PrestigeRules';
+import {canPrestige, isOrangeLevel, prestigeName} from '@app/features/mods/quest/PrestigeRules';
 import Progress, {type Celebration} from '@app/features/mods/quest/Progress';
 import styles from '@app/features/mods/quest/Quest.module.css';
 import {openQuest} from '@app/features/mods/quest/QuestButton';
@@ -21,12 +21,13 @@ const SPARK_COLORS = ['#f2c14e', '#7ed9a7', '#8ab6ff', '#f08bb4'];
 export const LevelLine = observer(function LevelLine() {
 	if (!Progress.isShown) return null;
 	const {level, gained, needed} = levelProgress(Progress.state.xp);
+	const isOrange = isOrangeLevel(level, Progress.state.prestige);
 	return (
 		<Bar
 			label={`Level ${level}`}
 			value={gained}
 			max={needed}
-			className={styles.levelLine}
+			className={clsx(styles.levelLine, isOrange && styles.maxLevelBar)}
 			data-flx="mods.quest.level-views.level-line"
 		/>
 	);
@@ -36,6 +37,9 @@ export const LevelLine = observer(function LevelLine() {
 export const LevelRow = observer(function LevelRow({onOpen}: {onOpen?: () => void}) {
 	if (!Progress.isShown) return null;
 	const {level, gained, needed} = levelProgress(Progress.state.xp);
+	const {prestige} = Progress.state;
+	const isOrange = isOrangeLevel(level, prestige);
+	const title = [Progress.title, prestigeName(prestige, level)].filter(Boolean).join(' · ');
 	const open = () => {
 		onOpen?.();
 		openQuest();
@@ -44,7 +48,7 @@ export const LevelRow = observer(function LevelRow({onOpen}: {onOpen?: () => voi
 		<FocusRingWrapper focusRingOffset={-2} data-flx="mods.quest.level-views.level-row.focus-ring">
 			<button
 				type="button"
-				className={styles.levelRow}
+				className={clsx(styles.levelRow, isOrange && styles.levelRowMax)}
 				onClick={open}
 				data-flx="mods.quest.level-views.level-row.button"
 			>
@@ -55,8 +59,9 @@ export const LevelRow = observer(function LevelRow({onOpen}: {onOpen?: () => voi
 				/>
 				<span className={styles.levelText} data-flx="mods.quest.level-views.level-row.text">
 					<span className={styles.levelNames} data-flx="mods.quest.level-views.level-row.names">
-						<span data-flx="mods.quest.level-views.level-row.rank">
-							{prestigeName(Progress.state.prestige, level) || rankOf(level)}
+						<span className={clsx(isOrange && styles.maxLevelText)} data-flx="mods.quest.level-views.level-row.rank">
+							{title || rankOf(level)}
+							{canPrestige(level, prestige) ? ' · Prestige ready' : ''}
 						</span>
 						<span className={styles.muted} data-flx="mods.quest.level-views.level-row.xp">
 							{gained} / {needed} XP
@@ -66,6 +71,7 @@ export const LevelRow = observer(function LevelRow({onOpen}: {onOpen?: () => voi
 						label={`Level ${level}`}
 						value={gained}
 						max={needed}
+						className={isOrange ? styles.maxLevelBar : undefined}
 						data-flx="mods.quest.level-views.level-row.level-bar"
 					/>
 				</span>
@@ -80,12 +86,13 @@ function CelebrationCard({celebration, isCalm}: {celebration: Celebration; isCal
 		const timer = setTimeout(() => Progress.dismiss(id), CELEBRATION_MS);
 		return () => clearTimeout(timer);
 	}, [id]);
+	const isBig = kind === 'level' || kind === 'prestige';
 	return (
 		<div
-			className={clsx(styles.celebration, kind !== 'challenge' && styles.levelUp, isCalm && styles.calm)}
+			className={clsx(styles.celebration, isBig && styles.levelUp, isCalm && styles.calm)}
 			data-flx="mods.quest.level-views.celebration-card.card"
 		>
-			{kind !== 'challenge' && !isCalm
+			{isBig && !isCalm
 				? SPARKS.map((spark) => (
 						<span
 							key={spark}

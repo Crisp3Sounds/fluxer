@@ -20,7 +20,7 @@ import Relationships from '@app/features/relationship/state/Relationships';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {makeAutoObservable, observableRef, runInAction} from 'mobx';
+import {makeAutoObservable, observableRef, reaction, runInAction} from 'mobx';
 
 const logger = new Logger('ListenTogether');
 const TOPIC = 'fluxer-mods-listen';
@@ -119,6 +119,12 @@ class ListenTogether {
 			},
 			{autoBind: true},
 		);
+		reaction(
+			() => Mods.settings.shareMusicInCalls,
+			(enabled) => {
+				if (!enabled) this.stopSharing();
+			},
+		);
 	}
 
 	start(): () => void {
@@ -130,7 +136,7 @@ class ListenTogether {
 	}
 
 	startSharing(): void {
-		if (!this.isAvailable || !MusicServer.isConnected) return;
+		if (!this.isAvailable || !MusicServer.isConnected || !Mods.settings.shareMusicInCalls) return;
 		this.stopListening();
 		this.isSharing = true;
 		this.problem = '';
@@ -304,10 +310,12 @@ class ListenTogether {
 		if (!this.shared) return;
 		const {take, seconds, isPlaying} = this.shared;
 		this.announcedAt = now;
+		const provider = MusicServer.providerLabel;
 		const song: SharedSong = {
 			take,
 			title: shorten(title),
 			artist: shorten(artist),
+			...(provider ? {provider: shorten(provider)} : {}),
 			lengthMs: Math.round(length * 1000),
 			positionMs: Math.round(seconds * 1000),
 			isPlaying,

@@ -3,7 +3,10 @@
 import {type FunBadgeId, funBadgeImage} from '@app/features/mods/badges/BadgeArt';
 import {accountBadges, yearsSince} from '@app/features/mods/badges/BadgeRules';
 import {isDeveloper} from '@app/features/mods/badges/Developers';
+import {isMaster} from '@app/features/mods/quest/PrestigeRules';
+import Progress from '@app/features/mods/quest/Progress';
 import Mods from '@app/features/mods/state/Mods';
+import SessionManager from '@app/features/platform/state/AuthSession';
 import Relationships from '@app/features/relationship/state/Relationships';
 import Users from '@app/features/user/state/Users';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -34,6 +37,18 @@ function describe(id: FunBadgeId, joined: Date, now: Date): {title: string; line
 			return {title: 'Lucky Seven', line: 'Joined at a second that ends in 7.'};
 		case 'playerTwo':
 			return {title: 'Player Two', line: 'The two of you are friends.'};
+		case 'rpgAdventurer': {
+			const {level, prestige} = Progress;
+			const title = Progress.title ? `${Progress.title}, ` : '';
+			return {
+				title: 'FluxRPG',
+				line: `${title}level ${level}${prestige > 0 ? `, Prestige ${prestige}` : ''}.`,
+			};
+		}
+		case 'rpgMaster': {
+			const {level} = Progress;
+			return {title: 'Master Prestige', line: `Master Prestige, level ${level}, in FluxRPG.`};
+		}
 	}
 }
 
@@ -47,6 +62,11 @@ export function funBadgesOf(userId: string | undefined): Array<ProfileBadgeRespo
 	if (Mods.settings.funBadges) {
 		ids.push(...accountBadges(joined, now));
 		if (Relationships.getRelationship(user.id)?.type === RelationshipTypes.FRIEND) ids.push('playerTwo');
+		if (userId === SessionManager.userId && Progress.isShown && Progress.state.hero) {
+			const {level, prestige} = Progress;
+			if (isMaster(prestige)) ids.push('rpgMaster');
+			else if (prestige > 0 || level >= 25) ids.push('rpgAdventurer');
+		}
 	}
 	return ids.map((id) => {
 		const {title, line} = describe(id, joined, now);

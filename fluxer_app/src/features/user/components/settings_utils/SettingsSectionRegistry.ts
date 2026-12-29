@@ -8,6 +8,7 @@ import {buildsSections} from '@app/features/user/components/settings_utils/secti
 import {chatSettingsSections} from '@app/features/user/components/settings_utils/section_registry/ChatSettingsSections';
 import {generalSettingsSections} from '@app/features/user/components/settings_utils/section_registry/GeneralSettingsSections';
 import {modsSections} from '@app/features/user/components/settings_utils/section_registry/ModsSections';
+import {musicSections} from '@app/features/user/components/settings_utils/section_registry/MusicSections';
 import {notificationsSections} from '@app/features/user/components/settings_utils/section_registry/NotificationsSections';
 import {privacySafetySections} from '@app/features/user/components/settings_utils/section_registry/PrivacySafetySections';
 import type {
@@ -30,6 +31,7 @@ const SECTION_REGISTRY = [
 	...generalSettingsSections,
 	...appearanceSections,
 	...themesSections,
+	...musicSections,
 	...modsSections,
 	...buildsSections,
 	...accessibilitySections,

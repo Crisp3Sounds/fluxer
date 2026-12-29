@@ -4,6 +4,7 @@ import {seededRandom} from '@app/features/mods/garden/GardenGenes';
 
 export const MESSAGE_XP = 10;
 export const CALL_MINUTE_XP = 6;
+export const MAX_LEVEL = 1000;
 /** Messages closer together than this count as one, so that flooding a chat is worth nothing. */
 export const MESSAGE_COOLDOWN_MS = 20_000;
 
@@ -18,6 +19,9 @@ const RANKS: ReadonlyArray<readonly [level: number, name: string]> = [
 	[40, 'Legend'],
 	[60, 'Myth'],
 	[100, 'Part of the furniture'],
+	[250, 'Legend of Fluxer'],
+	[500, 'Mythic soul'],
+	[1000, 'Eternal'],
 ];
 
 /** The XP it takes in total to reach a level. Each level asks for 50 more than the one before. */
@@ -26,7 +30,8 @@ export function xpToReach(level: number): number {
 }
 
 export function levelOf(xp: number): number {
-	return Math.floor((-1 + Math.sqrt(9 + (4 * Math.max(0, xp)) / 25)) / 2);
+	const level = Math.floor((-1 + Math.sqrt(9 + (4 * Math.max(0, xp)) / 25)) / 2);
+	return Math.min(MAX_LEVEL, Math.max(0, level));
 }
 
 export function rankOf(level: number): string {
@@ -42,7 +47,8 @@ export interface LevelProgress {
 export function levelProgress(xp: number): LevelProgress {
 	const level = levelOf(xp);
 	const start = xpToReach(level);
-	return {level, gained: Math.floor(xp - start), needed: xpToReach(level + 1) - start};
+	const needed = Math.max(1, xpToReach(level + 1) - start);
+	return {level, gained: Math.min(needed, Math.max(0, Math.floor(xp - start))), needed};
 }
 
 export const DEEDS = ['messages', 'callMinutes', 'wins', 'plants', 'bossHits', 'teamWins', 'outings'] as const;

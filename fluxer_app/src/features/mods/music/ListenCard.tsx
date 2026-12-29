@@ -4,6 +4,7 @@ import ListenTogether, {type Host} from '@app/features/mods/music/ListenTogether
 import styles from '@app/features/mods/music/Music.module.css';
 import MusicServer from '@app/features/mods/music/MusicServer';
 import {playerName} from '@app/features/mods/quest/TeamGame';
+import Mods from '@app/features/mods/state/Mods';
 import {Button} from '@app/features/ui/button/Button';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {observer} from 'mobx-react-lite';
@@ -12,12 +13,13 @@ const HostRow = observer(function HostRow({host}: {host: Host}) {
 	const {identity, userId, song} = host;
 	const isListening = ListenTogether.listeningTo === identity;
 	const title = [song.title, song.artist].filter(Boolean).join(', ');
+	const providerText = song.provider ? ` on ${song.provider}` : '';
 	return (
 		<div className={styles.host} data-flx="mods.music.listen-card.host">
 			<span className={styles.playingText} data-flx="mods.music.listen-card.host-text">
 				<strong data-flx="mods.music.listen-card.host-name">{`${playerName(userId)} is sharing music`}</strong>
 				<span className={styles.muted} data-flx="mods.music.listen-card.host-song">
-					{song.isPlaying ? title : `Paused: ${title}`}
+					{`${song.isPlaying ? title : `Paused: ${title}`}${providerText}`}
 				</span>
 			</span>
 			<Button
@@ -39,7 +41,7 @@ function sharingText(listeners: number): string {
 
 /** Only there during a call. */
 export const ListenCard = observer(function ListenCard() {
-	if (!VoiceRuntime.inCall) return null;
+	if (!VoiceRuntime.inCall || !Mods.settings.shareMusicInCalls) return null;
 	const {isAvailable, isSharing, problem, listenerCount, hosts} = ListenTogether;
 	const hasHosts = hosts.size > 0;
 	if (!isAvailable) {

@@ -17,6 +17,8 @@ import {
 	MAX_POTIONS,
 	MAX_TIER,
 } from '@app/features/mods/quest/QuestRules';
+import {RPG_EVENT_IDS, type RpgEventId} from '@app/features/mods/quest/RpgEvents';
+import {emptySkills, SKILL_IDS, type SkillRanks, skillRankOf} from '@app/features/mods/quest/Skills';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 export const MAX_ENERGY = 20;
@@ -36,6 +38,21 @@ export interface ProgressState {
 	lastMessageAt: number;
 	day: string;
 	counts: DeedCounts;
+	/** Counts that never reset when a new day starts. */
+	lifetime: DeedCounts;
+	chestsOpened: number;
+	/** Skill tree ranks. They stay when you prestige. */
+	skills: SkillRanks;
+	/** Accolades already earned, kept as ids. */
+	accolades: ReadonlyArray<string>;
+	/** The accolade title shown next to your level, or empty. */
+	title: string;
+	/** Bounties already claimed, by their daily id. */
+	bountyClaims: ReadonlyArray<string>;
+	/** Seasonal event currency earned in each event. */
+	eventCurrency: Readonly<Record<string, number>>;
+	/** Extra titles unlocked in event shops. */
+	unlockedTitles: ReadonlyArray<string>;
 	hero: Hero | null;
 	fight: Fight | null;
 	/** The call bosses you already got XP for. */
@@ -61,7 +78,15 @@ export function newProgress(): ProgressState {
 		lastMessageId: '',
 		lastMessageAt: 0,
 		day: '',
-		counts: NO_DEEDS,
+		counts: {...NO_DEEDS},
+		lifetime: {...NO_DEEDS},
+		chestsOpened: 0,
+		skills: emptySkills(),
+		accolades: [],
+		title: '',
+		bountyClaims: [],
+		eventCurrency: {},
+		unlockedTitles: [],
 		hero: null,
 		fight: null,
 		bosses: [],
@@ -100,6 +125,7 @@ function parseFight(value: unknown): Fight | null {
 	if (!intent) return null;
 	return {
 		trait: ENEMY_TRAITS.find((candidate) => candidate === value.trait) ?? null,
+		event: RPG_EVENT_IDS.includes(value.event as RpgEventId) ? (value.event as RpgEventId) : null,
 		floor: whole(value.floor, 1, MAX_FLOOR, 1),
 		seed: whole(value.seed, 1),
 		turn: whole(value.turn, 0),
@@ -115,6 +141,8 @@ export function parseProgress(value: unknown): ProgressState {
 	const fresh = newProgress();
 	if (!isRecord(value)) return fresh;
 	const counts = isRecord(value.counts) ? value.counts : {};
+	const lifetime = isRecord(value.lifetime) ? value.lifetime : {};
+	const skills = isRecord(value.skills) ? value.skills : {};
 	const hero = parseHero(value.hero);
 	const readyAt = isRecord(value.readyAt) ? value.readyAt : {};
 	const gameXp = isRecord(value.gameXp) ? value.gameXp : {};
@@ -128,6 +156,28 @@ export function parseProgress(value: unknown): ProgressState {
 		lastMessageAt: whole(value.lastMessageAt, 0, Date.now()),
 		day: typeof value.day === 'string' ? value.day : '',
 		counts: Object.fromEntries(DEEDS.map((deed) => [deed, whole(counts[deed], 0)])) as DeedCounts,
+		lifetime: Object.fromEntries(DEEDS.map((deed) => [deed, whole(lifetime[deed], 0)])) as DeedCounts,
+		chestsOpened: whole(value.chestsOpened, 0),
+		skills: Object.fromEntries(
+			SKILL_IDS.map((id) => [id, skillRankOf({...emptySkills(), [id]: whole(skills[id], 0)}, id)]),
+		) as SkillRanks,
+		accolades: Array.isArray(value.accolades)
+			? value.accolades.filter((id): id is string => typeof id === 'string')
+			: [],
+		title: typeof value.title === 'string' ? value.title : '',
+		bountyClaims: Array.isArray(value.bountyClaims)
+			? value.bountyClaims.filter((id): id is string => typeof id === 'string').slice(-60)
+			: [],
+		eventCurrency: isRecord(value.eventCurrency)
+			? Object.fromEntries(
+					Object.entries(value.eventCurrency)
+						.filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]))
+						.map(([id, amount]) => [id, Math.max(0, Math.floor(amount))]),
+				)
+			: {},
+		unlockedTitles: Array.isArray(value.unlockedTitles)
+			? value.unlockedTitles.filter((id): id is string => typeof id === 'string')
+			: [],
 		hero,
 		fight: hero ? parseFight(value.fight) : null,
 		bosses: Array.isArray(value.bosses) ? value.bosses.filter((key) => typeof key === 'string') : [],

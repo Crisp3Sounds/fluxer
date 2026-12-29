@@ -2,7 +2,7 @@
 
 import type {AccountBadgeId} from '@app/features/mods/badges/BadgeRules';
 
-export type FunBadgeId = AccountBadgeId | 'developer' | 'playerTwo';
+export type FunBadgeId = AccountBadgeId | 'developer' | 'playerTwo' | 'rpgAdventurer' | 'rpgMaster';
 
 // Little enamel pins, 48 by 48: a dark rim, one flat color, and a light edge along the top left.
 const INK = '#1d1a2b';
@@ -74,6 +74,18 @@ const ART: Record<FunBadgeId, string> = {
 		'#7a5cd6',
 		'#d3c5ff',
 		`<path d="M15.500 18.500V27.500M11 23H20" stroke="#fff" stroke-width="3.800" stroke-linecap="round"/><circle cx="29.500" cy="25.500" r="2.700" fill="#ffd45c"/><circle cx="35.500" cy="20.500" r="2.700" fill="#7ff0c0"/>`,
+	),
+	rpgAdventurer: pin(
+		SHIELD,
+		'#d9822b',
+		'#ffd39c',
+		`<path d="M24 11L29 21L40 22.500L32 30L34 40L24 35L14 40L16 30L8 22.500L19 21Z" fill="#fff3c9" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
+	),
+	rpgMaster: pin(
+		HEX,
+		'#7a1fa2',
+		'#e6b6ff',
+		`<path d="M13 26L17 16L24 22L31 16L35 26Z" fill="#e0b13c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 29H34V33H14Z" fill="#e0b13c" stroke="${INK}" stroke-width="1.8"/><circle cx="24" cy="36" r="2.2" fill="#ffd45c"/>`,
 	),
 };
 

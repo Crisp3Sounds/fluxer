@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {randomSeed} from '@app/features/mods/garden/GardenGenes';
+import {ACCOLADES, accoladeById} from '@app/features/mods/quest/Accolades';
 import {
 	type ChestFind,
 	canAfford,
@@ -14,6 +15,7 @@ import {
 	upgradePrice,
 	waitLeft,
 } from '@app/features/mods/quest/AdventureRules';
+import {type Bounty, bountiesFor} from '@app/features/mods/quest/BountyRules';
 import {
 	CALL_MINUTE_XP,
 	type Challenge,
@@ -51,6 +53,22 @@ import {
 	takeLoot,
 	takeTeamLoot,
 } from '@app/features/mods/quest/QuestRules';
+import {
+	eventById,
+	eventForDate,
+	eventTitleName,
+	RPG_EVENT_IDS,
+	type RpgEventId,
+	type RpgShopItem,
+} from '@app/features/mods/quest/RpgEvents';
+import {
+	availableSkillPoints,
+	canBuySkill,
+	emptySkills,
+	type SkillId,
+	skillPointsFor,
+	skillRankOf,
+} from '@app/features/mods/quest/Skills';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -66,10 +84,14 @@ const logger = new Logger('Progress');
 
 export interface Celebration {
 	id: number;
-	kind: 'level' | 'challenge' | 'prestige';
+	kind: 'level' | 'challenge' | 'prestige' | 'accolade';
 	title: string;
 	detail: string;
 }
+
+export type ChatMode = 'all' | 'allowed' | 'menu';
+
+const CHAT_MODES: ReadonlyArray<ChatMode> = ['all', 'allowed', 'menu'];
 
 export interface FightResult {
 	won: boolean;
@@ -80,22 +102,57 @@ export interface FightResult {
 interface SavedProgress {
 	shown: boolean;
 	effects: boolean;
+	chatMode: ChatMode;
+	allowedChannels: ReadonlyArray<string>;
+	allowPersonalNotes: boolean;
+	eventOverride: RpgEventId | null;
+	seasonalTheme: boolean;
 	people: Readonly<Record<string, ProgressState>>;
 }
 
 function readSaved(): SavedProgress {
 	try {
 		const saved: unknown = JSON.parse(AppStorage.getItem(PROGRESS_KEY) ?? 'null');
-		if (!isRecord(saved)) return {shown: true, effects: true, people: {}};
+		if (!isRecord(saved)) {
+			return {
+				shown: true,
+				effects: true,
+				chatMode: 'all',
+				allowedChannels: [],
+				allowPersonalNotes: true,
+				eventOverride: null,
+				seasonalTheme: true,
+				people: {},
+			};
+		}
 		const people = isRecord(saved.people) ? Object.entries(saved.people) : [];
+		const chatMode = CHAT_MODES.find((mode) => mode === saved.chatMode) ?? 'all';
 		return {
 			shown: saved.shown !== false,
 			effects: saved.effects !== false,
+			chatMode,
+			allowedChannels: Array.isArray(saved.allowedChannels)
+				? saved.allowedChannels.filter((id): id is string => typeof id === 'string')
+				: [],
+			allowPersonalNotes: saved.allowPersonalNotes !== false,
+			eventOverride: RPG_EVENT_IDS.includes(saved.eventOverride as RpgEventId)
+				? (saved.eventOverride as RpgEventId)
+				: null,
+			seasonalTheme: saved.seasonalTheme !== false,
 			people: Object.fromEntries(people.map(([userId, state]) => [userId, parseProgress(state)])),
 		};
 	} catch (error) {
 		logger.debug('Failed to read your progress', error);
-		return {shown: true, effects: true, people: {}};
+		return {
+			shown: true,
+			effects: true,
+			chatMode: 'all',
+			allowedChannels: [],
+			allowPersonalNotes: true,
+			eventOverride: null,
+			seasonalTheme: true,
+			people: {},
+		};
 	}
 }
 
@@ -139,6 +196,58 @@ class Progress {
 		return this.saved.effects;
 	}
 
+	get chatMode(): ChatMode {
+		return this.saved.chatMode;
+	}
+
+	get allowedChannels(): ReadonlyArray<string> {
+		return this.saved.allowedChannels;
+	}
+
+	get allowPersonalNotes(): boolean {
+		return this.saved.allowPersonalNotes;
+	}
+
+	get title(): string {
+		if (!this.state.title) return '';
+		return accoladeById(this.state.title)?.name ?? eventTitleName(this.state.title) ?? '';
+	}
+
+	get eventOverride(): RpgEventId | null {
+		return this.saved.eventOverride;
+	}
+
+	get seasonalTheme(): boolean {
+		return this.saved.seasonalTheme;
+	}
+
+	get activeEvent() {
+		return eventById(this.saved.eventOverride) ?? eventForDate(new Date());
+	}
+
+	get eventCurrency(): number {
+		const event = this.activeEvent;
+		return event ? (this.state.eventCurrency[event.id] ?? 0) : 0;
+	}
+
+	get eventTitleIds(): ReadonlyArray<string> {
+		const event = this.activeEvent;
+		if (!event) return [];
+		return event.shop.filter((item) => item.kind === 'title' && item.titleId).map((item) => item.titleId!);
+	}
+
+	get skillPointsTotal(): number {
+		return skillPointsFor(this.state.prestige);
+	}
+
+	get skillPointsAvailable(): number {
+		return availableSkillPoints(this.state.prestige, this.state.skills);
+	}
+
+	get startingFocus(): number {
+		return skillRankOf(this.state.skills, 'focus');
+	}
+
 	get state(): ProgressState {
 		return this.saved.people[SessionManager.userId ?? ''] ?? newProgress();
 	}
@@ -149,11 +258,12 @@ class Progress {
 
 	/** Level and prestige together: what counts in a fight. */
 	get strength(): number {
-		return strengthOf(this.level, this.state.prestige);
+		const base = strengthOf(this.level, this.state.prestige) + skillRankOf(this.state.skills, 'might') * 2;
+		return Math.round(base * (1 + skillRankOf(this.state.skills, 'ascend') * 0.1));
 	}
 
 	get bonus(): number {
-		return prestigeBonus(this.state.prestige) + this.clanBonus;
+		return prestigeBonus(this.state.prestige) + this.clanBonus + skillRankOf(this.state.skills, 'fortune') * 0.05;
 	}
 
 	setClanBonus(bonus: number): void {
@@ -171,6 +281,131 @@ class Progress {
 
 	setEffects(effects: boolean): void {
 		this.save({...this.saved, effects});
+	}
+
+	setChatMode(chatMode: ChatMode): void {
+		this.save({...this.saved, chatMode});
+	}
+
+	setChannelAllowed(channelId: string, allowed: boolean): void {
+		const others = this.saved.allowedChannels.filter((id) => id !== channelId);
+		this.save({...this.saved, allowedChannels: allowed ? [...others, channelId] : others});
+	}
+
+	setAllowPersonalNotes(allowPersonalNotes: boolean): void {
+		this.save({...this.saved, allowPersonalNotes});
+	}
+
+	setEventOverride(eventOverride: RpgEventId | null): void {
+		this.save({...this.saved, eventOverride});
+	}
+
+	setSeasonalTheme(seasonalTheme: boolean): void {
+		this.save({...this.saved, seasonalTheme});
+	}
+
+	awardEventCurrency(amount: number): void {
+		const event = this.activeEvent;
+		if (!event || amount <= 0) return;
+		const current = this.state.eventCurrency[event.id] ?? 0;
+		this.change({eventCurrency: {...this.state.eventCurrency, [event.id]: current + Math.round(amount)}});
+	}
+
+	buyEventShopItem(itemId: string): RpgShopItem | null {
+		const event = this.activeEvent;
+		const item = event?.shop.find((candidate) => candidate.id === itemId);
+		if (!event || !item) return null;
+		if (this.eventCurrency < item.cost) return null;
+		const state = this.state;
+		if (item.kind === 'title') {
+			if (!item.titleId || state.unlockedTitles.includes(item.titleId)) return null;
+		}
+		const eventCurrency = {...state.eventCurrency, [event.id]: this.eventCurrency - item.cost};
+		const changes: Partial<ProgressState> = {eventCurrency};
+		switch (item.kind) {
+			case 'title':
+				changes.unlockedTitles = [...state.unlockedTitles, item.titleId!];
+				break;
+			case 'energy':
+				changes.energy = Math.min(MAX_ENERGY, state.energy + (item.amount ?? 0));
+				break;
+			case 'chest':
+				changes.chests = state.chests + (item.amount ?? 1);
+				break;
+			case 'coins':
+				changes.coins = state.coins + (item.amount ?? 0);
+				break;
+			case 'materials':
+				changes.materials = state.materials + (item.amount ?? 0);
+				break;
+			case 'potions':
+				if (!state.hero) return null;
+				changes.hero = {
+					...state.hero,
+					potions: Math.min(MAX_POTIONS, state.hero.potions + (item.amount ?? 1)),
+				};
+				break;
+		}
+		this.change(changes);
+		return item;
+	}
+
+	canPlayInChat(channelId: string, isPersonalNotes: boolean): boolean {
+		if (!this.isShown) return false;
+		if (isPersonalNotes) return this.saved.allowPersonalNotes;
+		if (this.saved.chatMode === 'all') return true;
+		if (this.saved.chatMode === 'menu') return false;
+		return this.saved.allowedChannels.includes(channelId);
+	}
+
+	bounties(now: number): Array<Bounty & {count: number; isClaimed: boolean}> {
+		const day = dayOf(now);
+		const {counts, day: countedDay, bountyClaims} = this.state;
+		return bountiesFor(SessionManager.userId ?? '', day).map((bounty) => ({
+			...bounty,
+			count: countedDay === day ? Math.min(counts[bounty.deed], bounty.goal) : 0,
+			isClaimed: bountyClaims.includes(bounty.id),
+		}));
+	}
+
+	claimBounty(id: string): Bounty | null {
+		const now = Date.now();
+		const day = dayOf(now);
+		const {counts, day: countedDay, bountyClaims} = this.state;
+		const bounty = bountiesFor(SessionManager.userId ?? '', day).find((candidate) => candidate.id === id);
+		if (!bounty || bountyClaims.includes(id)) return null;
+		if (countedDay !== day || counts[bounty.deed] < bounty.goal) return null;
+		this.change({
+			coins: this.state.coins + bounty.coins,
+			materials: this.state.materials + bounty.materials,
+			chests: this.state.chests + bounty.chests,
+			bountyClaims: [...bountyClaims, id].slice(-60),
+		});
+		this.awardEventCurrency(2);
+		if (bounty.xp > 0) this.reward(bounty.xp, null);
+		this.checkAccolades();
+		return bounty;
+	}
+
+	buySkill(id: SkillId): boolean {
+		const {prestige, skills} = this.state;
+		if (!canBuySkill(prestige, skills, id)) return false;
+		this.change({skills: {...skills, [id]: skillRankOf(skills, id) + 1}});
+		return true;
+	}
+
+	resetSkills(): void {
+		this.change({skills: emptySkills()});
+	}
+
+	setTitle(id: string): void {
+		if (
+			(id !== '' && !(this.state.accolades.includes(id) || this.state.unlockedTitles.includes(id))) ||
+			(id !== '' && !accoladeById(id) && !eventTitleName(id))
+		) {
+			return;
+		}
+		this.change({title: id});
 	}
 
 	challenges(now: number): Array<Challenge & {count: number; isDone: boolean}> {
@@ -258,6 +493,10 @@ class Progress {
 			readyAt: {...readyAt, [outing]: nextReadyAt(outing, now)},
 			energy: outing === 'daily' ? MAX_ENERGY : energy,
 		});
+		let outingEventCurrency = 8;
+		if (outing === 'hunt' || outing === 'gather') outingEventCurrency = 1;
+		else if (outing === 'adventure') outingEventCurrency = 4;
+		this.awardEventCurrency(outingEventCurrency);
 		this.reward(spoils.xp, 'outings');
 		return spoils;
 	}
@@ -277,8 +516,11 @@ class Progress {
 		this.change({
 			chests: chests - 1,
 			coins: coins + find.coins,
+			chestsOpened: this.state.chestsOpened + 1,
 			hero: {...hero, gear, potions: Math.min(MAX_POTIONS, hero.potions + find.potions)},
 		});
+		this.awardEventCurrency(1);
+		this.checkAccolades();
 		return find;
 	}
 
@@ -314,9 +556,11 @@ class Progress {
 	goPrestige(): void {
 		const {prestige, hero} = this.state;
 		if (!canPrestige(this.level, prestige)) return;
+		this.checkAccolades();
 		this.lastFight = null;
 		this.change({prestige: prestige + 1, xp: 0, fight: null, hero: hero && {...hero, floor: 1}});
 		this.celebrate('prestige', prestigeName(prestige + 1, 1), 'A new beginning, and you are stronger for it');
+		this.checkAccolades();
 	}
 
 	/** The prize for a fight you won or lost together. */
@@ -324,7 +568,10 @@ class Progress {
 		if (!this.claimBoss(key, xp)) return false;
 		const {hero} = this.state;
 		if (hero && loot) this.change({hero: takeTeamLoot(hero, loot === 'gear')});
-		if (loot) this.reward(0, 'teamWins');
+		if (loot) {
+			this.awardEventCurrency(3);
+			this.reward(0, 'teamWins');
+		}
 		return true;
 	}
 
@@ -341,6 +588,7 @@ class Progress {
 		const goals = bosses.filter((other) => other.startsWith(CLAN_REWARD)).slice(-KEPT_REWARDS);
 		const fights = bosses.filter((other) => !other.startsWith(CLAN_REWARD)).slice(-KEPT_REWARDS);
 		this.change({bosses: [...goals, ...fights, key]});
+		this.awardEventCurrency(2);
 		this.reward(xp, null);
 		return true;
 	}
@@ -349,13 +597,17 @@ class Progress {
 		const {hero} = this.state;
 		this.lastFight = null;
 		this.change({hero: hero ? {...hero, kind} : newHero(kind), fight: null});
+		this.checkAccolades();
 	}
 
 	startFight(): void {
 		const {hero, energy, fight} = this.state;
 		if (!hero || fight || energy < 1) return;
 		this.lastFight = null;
-		this.change({energy: energy - 1, fight: startFight(hero, this.strength, randomSeed())});
+		this.change({
+			energy: energy - 1,
+			fight: startFight(hero, this.strength, randomSeed(), this.startingFocus, this.activeEvent?.id ?? null),
+		});
 	}
 
 	/** Plays the fight you are in to its end, or a new one, making a sensible move every time. */
@@ -381,6 +633,7 @@ class Progress {
 		const loot = won ? lootFor(tired, fight) : null;
 		this.lastFight = {won, floor: fight.floor, loot};
 		this.change({hero: loot ? takeLoot(tired, loot) : tired, fight: null});
+		if (won) this.awardEventCurrency(2 + Math.floor(fight.floor / 5) + (fight.floor % 10 === 0 ? 15 : 0));
 		this.reward(loot?.xp ?? LOSS_XP, won ? 'wins' : null);
 	}
 
@@ -402,9 +655,11 @@ class Progress {
 		const base = finished.reduce((sum, challenge) => sum + challenge.xp, xp);
 		const earned = Math.round(base * (1 + this.bonus));
 		const total = before.xp + earned;
+		const lifetime = deed === null ? before.lifetime : {...before.lifetime, [deed]: before.lifetime[deed] + 1};
 		this.change({
 			day,
 			counts,
+			lifetime,
 			xp: total,
 			gameXp: game === null ? gameXp : {...gameXp, [game]: (gameXp[game] ?? 0) + xp},
 		});
@@ -413,6 +668,20 @@ class Progress {
 		if (earned > 0) for (const listener of this.earners) listener(earned);
 		const {level} = levelProgress(total);
 		if (level > levelProgress(before.xp).level) this.celebrate('level', `Level ${level}`, rankOf(level));
+		this.checkAccolades();
+	}
+
+	private checkAccolades(): void {
+		const state = this.state;
+		const already = new Set(state.accolades);
+		const fresh = ACCOLADES.filter((accolade) => !already.has(accolade.id) && accolade.value(state) >= accolade.target);
+		if (fresh.length === 0) return;
+		this.change({
+			accolades: [...state.accolades, ...fresh.map((accolade) => accolade.id)],
+		});
+		for (const accolade of fresh) {
+			this.celebrate('accolade', `Accolade: ${accolade.name}`, accolade.hint);
+		}
 	}
 
 	private celebrate(kind: Celebration['kind'], title: string, detail: string): void {

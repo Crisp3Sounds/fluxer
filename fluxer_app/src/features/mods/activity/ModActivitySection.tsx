@@ -132,13 +132,9 @@ export const ModActivitySection: React.FC = observer(() => {
 					onChange={(showGames) => ModActivity.update({showGames})}
 					data-flx="mods.mod-activity-section.switch.games"
 				/>
-				<Switch
-					label="Show the mod music I'm listening to"
-					description="Only while no game is showing."
-					value={settings.showMusic}
-					onChange={(showMusic) => ModActivity.update({showMusic})}
-					data-flx="mods.mod-activity-section.switch.music"
-				/>
+				<p className={rowStyles.note} data-flx="mods.mod-activity-section.music-note">
+					Music status and sharing are in Settings → Music.
+				</p>
 				{settings.showGames || settings.showMusic ? (
 					<p className={rowStyles.note} data-flx="mods.mod-activity-section.now-showing">
 						{wanted ? `Showing now: ${wanted.emojiName} ${wanted.text}` : 'Nothing to show right now.'}

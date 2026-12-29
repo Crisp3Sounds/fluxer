@@ -38,6 +38,7 @@ interface ModSettings {
 	pauseInCalls: boolean;
 	pauseWhenUnfocused: boolean;
 	showMusicButton: boolean;
+	shareMusicInCalls: boolean;
 	typingSound: InterfaceSoundChoice;
 	typingVolume: number;
 	clickSound: InterfaceSoundChoice;
@@ -74,6 +75,7 @@ const DEFAULT_SETTINGS: ModSettings = {
 	pauseInCalls: true,
 	pauseWhenUnfocused: false,
 	showMusicButton: true,
+	shareMusicInCalls: true,
 	typingSound: 'mod',
 	typingVolume: 50,
 	clickSound: 'mod',
@@ -146,6 +148,7 @@ function readSettings(): ModSettings {
 			pauseInCalls: readBoolean(parsed.pauseInCalls, true),
 			pauseWhenUnfocused: readBoolean(parsed.pauseWhenUnfocused, false),
 			showMusicButton: readBoolean(parsed.showMusicButton, true),
+			shareMusicInCalls: readBoolean(parsed.shareMusicInCalls, true),
 			typingSound: readSoundChoice(parsed.typingSound),
 			typingVolume: readNumber(parsed.typingVolume, 50, 100),
 			clickSound: readSoundChoice(parsed.clickSound),

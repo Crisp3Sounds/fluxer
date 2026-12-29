@@ -27,6 +27,8 @@ function connectionLink(
 				url: renderProfileUrl(available.entry.provider.profile_url_template, available.parsed.subject, row.name),
 			};
 		}
+		case ConnectionTypes.LINK:
+			return {provider_id: row.identifier, url: row.verification_token || null};
 	}
 }
 

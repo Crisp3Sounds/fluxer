@@ -32,6 +32,10 @@ export class ConnectionRequestService {
 
 	async initiateConnection(userId: UserID, body: CreateConnectionRequest): Promise<ConnectionVerificationResponse> {
 		await this.connectionService.initiateConnection(userId, body.type, body.identifier);
+		const link =
+			body.type === ConnectionTypes.LINK
+				? this.connectionService.prepareLinkConnection(body.identifier, body.link_name, body.link_url)
+				: null;
 		const verificationCode = this.generateVerificationCode(userId, body.type, body.identifier);
 		const instructions = this.generateVerificationInstructions(body.type, body.identifier);
 		const initiationToken = signInitiationToken(
@@ -41,6 +45,7 @@ export class ConnectionRequestService {
 				identifier: body.identifier,
 				verificationCode,
 				expiresAt: Date.now() + CONNECTION_INITIATION_TOKEN_EXPIRY_MS,
+				...(link ? {linkName: link.name, linkUrl: link.url} : {}),
 			},
 			this.connectionInitiationSecret,
 		);
@@ -58,13 +63,22 @@ export class ConnectionRequestService {
 		if (!payload || payload.userId !== String(userId)) {
 			throw new ConnectionInitiationTokenInvalidError();
 		}
-		const row = await this.connectionService.verifyAndCreateConnection(
-			userId,
-			payload.type,
-			payload.identifier,
-			payload.verificationCode,
-			body.visibility_flags ?? 1,
-		);
+		const row =
+			payload.type === ConnectionTypes.LINK
+				? await this.connectionService.createLinkConnection(
+						userId,
+						payload.identifier,
+						payload.linkName ?? '',
+						payload.linkUrl ?? '',
+						body.visibility_flags ?? 1,
+					)
+				: await this.connectionService.verifyAndCreateConnection(
+						userId,
+						payload.type,
+						payload.identifier,
+						payload.verificationCode,
+						body.visibility_flags ?? 1,
+					);
 		const [connection] = await mapConnectionsToResponse([row]);
 		return connection!;
 	}
@@ -90,6 +104,8 @@ export class ConnectionRequestService {
 		switch (connectionType) {
 			case ConnectionTypes.DOMAIN:
 				return `Add a DNS TXT record at _fluxer.${identifier} with the value fluxer-verification=<token>, or serve the token at https://${identifier}/.well-known/fluxer-verification`;
+			case ConnectionTypes.LINK:
+				return `Link your ${identifier} profile`;
 			default:
 				return 'Follow the platform-specific verification instructions';
 		}

@@ -2,6 +2,7 @@
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {QuestPanel} from '@app/features/mods/quest/QuestPanel';
+import {RPG_TITLE} from '@app/features/mods/quest/RpgEvents';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
 import ModalState from '@app/features/ui/state/Modal';
@@ -11,7 +12,7 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
 const QUEST_MODAL_KEY = 'quest';
-export const QUEST_TITLE = 'Levels and quest';
+export const QUEST_TITLE = RPG_TITLE;
 
 function closeQuest(): void {
 	ModalCommands.popWithKey(QUEST_MODAL_KEY);

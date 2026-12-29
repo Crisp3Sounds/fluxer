@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ArcadeCard} from '@app/features/mods/arcade/ArcadeCard';
+import {AccoladesCard} from '@app/features/mods/quest/AccoladesCard';
 import {AdventureCard, MinigamesCard, Workshop} from '@app/features/mods/quest/AdventureCard';
 import {Bar} from '@app/features/mods/quest/Bar';
+import {BountyBoard} from '@app/features/mods/quest/BountyBoard';
 import {CallBossCard} from '@app/features/mods/quest/CallBossCard';
 import Clan from '@app/features/mods/quest/Clan';
 import {ClanCard} from '@app/features/mods/quest/ClanCard';
 import {ENEMY_TRAITS, TRAIT_INFO} from '@app/features/mods/quest/EnemyTraits';
-import {levelProgress, rankOf} from '@app/features/mods/quest/LevelRules';
+import {levelProgress, MAX_LEVEL, rankOf} from '@app/features/mods/quest/LevelRules';
 import {PrestigeBadge} from '@app/features/mods/quest/PrestigeBadge';
 import {
 	canPrestige,
 	isMaster,
+	isOrangeLevel,
 	MASTER_PRESTIGE,
 	PRESTIGE_LEVEL,
 	prestigeName,
@@ -34,7 +37,10 @@ import {
 	monsterIn,
 	monsterOn,
 } from '@app/features/mods/quest/QuestRules';
+import {RpgEventCard} from '@app/features/mods/quest/RpgEventCard';
+import {RPG_CREDITS, RPG_TITLE} from '@app/features/mods/quest/RpgEvents';
 import {shareInChat, useShareChannel} from '@app/features/mods/quest/ShareInChat';
+import {SkillTree} from '@app/features/mods/quest/SkillTree';
 import {TeamCard} from '@app/features/mods/quest/TeamCard';
 import TeamGame from '@app/features/mods/quest/TeamGame';
 import {useNow} from '@app/features/mods/quest/UseNow';
@@ -42,29 +48,44 @@ import {Button} from '@app/features/ui/button/Button';
 import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useState} from 'react';
+import {type CSSProperties, useEffect, useState} from 'react';
 
 const REFILL_CHECK_MS = 5000;
 
 const LevelHeader = observer(function LevelHeader() {
 	const {xp, prestige} = Progress.state;
 	const {level, gained, needed} = levelProgress(xp);
-	const title = prestigeName(prestige, level);
+	const title = [Progress.title, prestigeName(prestige, level)].filter(Boolean).join(' · ');
 	const bonus = Math.round(Progress.bonus * 100);
+	const isOrange = isOrangeLevel(level, prestige);
+	const atMax = level >= MAX_LEVEL;
 	return (
 		<div className={styles.header} data-flx="mods.quest.quest-panel.level-header">
 			<PrestigeBadge level={level} prestige={prestige} isBig data-flx="mods.quest.quest-panel.prestige-badge" />
 			<div className={styles.levelText} data-flx="mods.quest.quest-panel.level-text">
 				<div className={styles.levelNames} data-flx="mods.quest.quest-panel.level-names">
-					<strong data-flx="mods.quest.quest-panel.rank">{title ? `${title}, ${rankOf(level)}` : rankOf(level)}</strong>
+					<strong className={clsx(isOrange && styles.maxLevelText)} data-flx="mods.quest.quest-panel.rank">
+						{title ? `${title}, ${rankOf(level)}` : rankOf(level)}
+					</strong>
 					<span className={styles.muted} data-flx="mods.quest.quest-panel.xp">
-						{gained} / {needed} XP to level {level + 1}
+						{atMax ? `Level ${MAX_LEVEL}, the top of the tower` : `${gained} / ${needed} XP to level ${level + 1}`}
 					</span>
 				</div>
-				<Bar label={`Level ${level}`} value={gained} max={needed} data-flx="mods.quest.quest-panel.level-bar" />
+				<Bar
+					label={`Level ${level}`}
+					value={gained}
+					max={needed}
+					className={isOrange ? styles.maxLevelBar : undefined}
+					data-flx="mods.quest.quest-panel.level-bar"
+				/>
 				{bonus > 0 ? (
 					<span className={styles.muted} data-flx="mods.quest.quest-panel.bonus">
 						{`You earn ${bonus}% more XP`}
+					</span>
+				) : null}
+				{canPrestige(level, prestige) ? (
+					<span className={styles.muted} data-flx="mods.quest.quest-panel.prestige-ready">
+						Prestige is ready. Use the button below or type /prestige in a chat.
 					</span>
 				) : null}
 			</div>
@@ -79,7 +100,7 @@ const PrestigeCard = observer(function PrestigeCard() {
 	if (isMaster(prestige)) return null;
 	const next = prestigeName(prestige + 1, 1);
 	const isReady = canPrestige(level, prestige);
-	let text = `Reach level ${PRESTIGE_LEVEL} to go for ${next}. ${MASTER_PRESTIGE - prestige} to go until Master Prestige, where levels never end.`;
+	let text = `Reach level ${PRESTIGE_LEVEL} to go for ${next}. ${MASTER_PRESTIGE - prestige} to go until Master Prestige, where levels go up to ${MAX_LEVEL}.`;
 	if (isReady) {
 		text = `You can go for ${next} now. You start again at level 1 and floor 1, but keep your gear, potions and clan. You get 10% more XP and stronger heroes for good.`;
 	}
@@ -274,7 +295,7 @@ const Arena = observer(function Arena({hero, fight}: {hero: Hero; fight: Fight})
 function progressText(hero: Hero): string {
 	const {level, state} = Progress;
 	const kind = HERO_INFO[hero.kind].name.toLowerCase();
-	const title = prestigeName(state.prestige, level);
+	const title = [Progress.title, prestigeName(state.prestige, level)].filter(Boolean).join(' · ');
 	const rank = [title, `level ${level}`, rankOf(level)].filter(Boolean).join(', ');
 	const clan = Clan.mine ? ` for [${Clan.mine.tag}] ${Clan.mine.name}` : '';
 	return `⚔️ ${rank}. My ${kind} made it to floor ${hero.floor}${clan}.`;
@@ -305,7 +326,7 @@ const Camp = observer(function Camp({hero}: {hero: Hero}) {
 	const {energy} = Progress.state;
 	const {lastFight} = Progress;
 	const [isChoosing, setIsChoosing] = useState(false);
-	const next = monsterOn(hero.floor);
+	const next = monsterOn(hero.floor, Progress.activeEvent?.id ?? null);
 	let news = `Floor ${hero.floor}: ${next.name}${next.isBoss ? ', a boss,' : ''} is waiting.`;
 	if (lastFight?.won) {
 		const {loot} = lastFight;
@@ -399,8 +420,17 @@ export const QuestPanel = observer(function QuestPanel() {
 		const timer = setInterval(Progress.refillEnergy, REFILL_CHECK_MS);
 		return () => clearInterval(timer);
 	}, []);
+	const event = Progress.seasonalTheme ? Progress.activeEvent : null;
+	const panelStyle = event
+		? ({'--rpg-event-accent': event.theme.accent, '--rpg-event-soft': event.theme.soft} as CSSProperties)
+		: undefined;
 	return (
-		<div className={styles.panel} data-flx="mods.quest.quest-panel.panel">
+		<div
+			className={styles.panel}
+			style={panelStyle}
+			data-rpg-theme={event?.id ?? 'none'}
+			data-flx="mods.quest.quest-panel.panel"
+		>
 			<LevelHeader data-flx="mods.quest.quest-panel.header" />
 			<SegmentedTabs
 				tabs={TABS}
@@ -411,11 +441,15 @@ export const QuestPanel = observer(function QuestPanel() {
 			/>
 			{tab === 'solo' ? (
 				<>
+					<RpgEventCard data-flx="mods.quest.quest-panel.event-card" />
 					{hero ? <AdventureCard data-flx="mods.quest.quest-panel.adventure-card" /> : null}
 					<Quest data-flx="mods.quest.quest-panel.quest-card" />
 					{hero ? <Workshop hero={hero} data-flx="mods.quest.quest-panel.workshop" /> : null}
 					<Challenges data-flx="mods.quest.quest-panel.challenges-card" />
+					<BountyBoard data-flx="mods.quest.quest-panel.bounty-board" />
 					<PrestigeCard data-flx="mods.quest.quest-panel.prestige-card" />
+					<SkillTree data-flx="mods.quest.quest-panel.skill-tree" />
+					<AccoladesCard data-flx="mods.quest.quest-panel.accolades-card" />
 				</>
 			) : null}
 			{tab === 'team' ? (
@@ -431,9 +465,13 @@ export const QuestPanel = observer(function QuestPanel() {
 					<MinigamesCard data-flx="mods.quest.quest-panel.minigames-card" />
 				</>
 			) : null}
+			<p className={styles.muted} data-flx="mods.quest.quest-panel.credits">
+				{RPG_TITLE} — {RPG_CREDITS}.
+			</p>
 			<p className={styles.muted} data-flx="mods.quest.quest-panel.note">
-				You earn XP for messages (at most one every 20 seconds counts), minutes in a call with someone, trips, fights,
-				minigames and challenges. Your progress is kept on this device.
+				You earn XP for messages (at most one every 20 seconds counts), minutes in a call with someone, outings, fights,
+				bounties, minigames, challenges and accolades. Type `/start` for the overview, `/tutorial` to replay the guide,
+				or `/changelog` for RPG updates. Progress is kept on this device.
 			</p>
 		</div>
 	);

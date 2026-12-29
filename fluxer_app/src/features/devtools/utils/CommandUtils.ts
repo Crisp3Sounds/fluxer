@@ -214,10 +214,10 @@ export function doesCommandSendCurrentChannelMessage(command: ParsedCommand): bo
 	return command.type === 'me' || command.type === 'spoiler' || command.type === 'tts' || command.type === 'unknown';
 }
 
-export function createSystemMessage(channelId: string, content: string): Message {
+export function createSystemMessage(channelId: string, content: string, authorName = 'Fluxerbot'): Message {
 	const fluxerbotUser = new User({
 		id: FLUXERBOT_ID,
-		username: 'Fluxerbot',
+		username: authorName,
 		discriminator: '0000',
 		global_name: null,
 		avatar: null,

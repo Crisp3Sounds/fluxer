@@ -12,10 +12,10 @@ export const modsSections = [
 		isAdvanced: false,
 	},
 	{
-		id: 'mods-music',
+		id: 'mods-levels',
 		tabType: 'mods',
-		label: plainLabel('Music'),
-		keywords: ['music', 'ambient', 'soundtrack', 'background music', 'songs'],
+		label: plainLabel('FluxRPG'),
+		keywords: ['rpg', 'quest', 'levels', 'prestige', 'bounty', 'accolades', 'skills', 'hero'],
 		isAdvanced: false,
 	},
 	{

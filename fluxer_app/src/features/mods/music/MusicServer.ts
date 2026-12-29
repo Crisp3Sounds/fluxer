@@ -60,6 +60,18 @@ class MusicServer {
 		return this.account !== null;
 	}
 
+	/** A short name for where the music comes from, shown on profiles and in calls. */
+	get providerLabel(): string | null {
+		const {account} = this;
+		if (!account) return null;
+		try {
+			const {hostname} = new URL(account.address);
+			return hostname === 'localhost' || hostname === '127.0.0.1' ? 'your music server' : hostname;
+		} catch {
+			return 'OpenSubsonic';
+		}
+	}
+
 	/** The song from the server that the player is on, even when it is paused. */
 	get currentSong(): Song | null {
 		const source = Mods.currentTrack?.source;
