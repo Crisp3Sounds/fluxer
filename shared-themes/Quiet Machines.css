@@ -1,0 +1,560 @@
+/*
+ * @name Quiet Machines
+ * @description Inspired by the menus in NieR: Automata. Faded sand paper, dark ink bars that sweep across what you point at, square markers and thin ruled lines. Fan-made.
+ * @author Crisp3
+ * @version 1.0
+ * @tags light, sci-fi, nier, minimal
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap");
+
+/* ---------------------------------------------------------------
+   CHANGE COLORS HERE. Everything below reads from this block.
+   --------------------------------------------------------------- */
+html:root:root {
+	--or-signal: #454138;        /* the ink: selected rows, banner, main buttons */
+	--or-signal-hover: #5a5548;
+	--or-on-signal: #e4dfc8;     /* text on ink */
+	--qm-alert: #8f3520;         /* mentions, warnings, unread marks */
+
+	--qm-paper: #cfcab2;         /* background */
+	--qm-sheet: #dad5be;         /* windows and menus */
+	--qm-sheet-deep: #c8c3aa;
+	--qm-bar: #bdb79d;           /* list rows, tiles, fields */
+	--qm-bar-dark: #aea88e;
+
+	--qm-ink: #37342c;           /* text */
+	--qm-ink-soft: #4c483d;
+	--qm-line: rgba(69, 65, 56, 0.28);
+	--qm-line-strong: rgba(69, 65, 56, 0.62);
+	--qm-grid: rgba(69, 65, 56, 0.055);
+
+	--qm-font: "FOT-Rodin Pro", "Zen Kaku Gothic New", "Yu Gothic UI", "Segoe UI", sans-serif;
+
+	--qm-sweep: 190ms;           /* how fast the ink sweeps across */
+	--qm-turn: 320s;             /* one full turn of the dial; bigger is slower */
+	--qm-motion: running;        /* change to paused to stop the dial */
+}
+
+/* ---- Fluxer's own variables ---- */
+html:root:root {
+	color-scheme: light;
+	--font-sans: var(--qm-font);
+
+	--background-primary: var(--qm-sheet);
+	--background-secondary: var(--qm-sheet);
+	--background-secondary-lighter: var(--qm-sheet);
+	--background-secondary-alt: var(--qm-sheet-deep);
+	--background-tertiary: var(--qm-sheet-deep);
+	--background-channel-header: var(--qm-sheet);
+	--background-header-primary: var(--qm-sheet-deep);
+	--background-header-secondary: var(--qm-bar);
+	--background-header-primary-hover: var(--qm-bar);
+	--background-textarea: var(--qm-sheet);
+	--guild-list-foreground: var(--qm-bar);
+	--guilds-layout-item-bg: var(--qm-bar);
+	--form-surface-background: var(--qm-sheet-deep);
+	--panel-control-bg: var(--qm-bar);
+	--panel-control-border: var(--qm-line);
+	--panel-control-divider: var(--qm-line);
+	--message-preview-card-background: var(--qm-sheet);
+	--message-preview-card-border: var(--qm-line);
+	--message-preview-card-divider: var(--qm-line);
+
+	--background-modifier-hover: rgba(69, 65, 56, 0.1);
+	--background-modifier-selected: rgba(69, 65, 56, 0.18);
+	--background-modifier-accent: var(--qm-line);
+	--background-modifier-accent-focus: var(--qm-line-strong);
+	--surface-interactive-hover-bg: rgba(69, 65, 56, 0.1);
+	--surface-interactive-selected-bg: rgba(69, 65, 56, 0.18);
+	--surface-interactive-selected-color: var(--qm-ink);
+	--border-color: var(--qm-line);
+	--border-color-hover: var(--qm-line-strong);
+	--border-color-focus: var(--or-signal);
+	--user-area-divider-color: var(--qm-line);
+	--focus-primary: var(--or-signal);
+
+	--text-primary: var(--qm-ink);
+	--text-chat: var(--qm-ink);
+	--text-secondary: var(--qm-ink);
+	--text-primary-muted: var(--qm-ink-soft);
+	--text-chat-muted: var(--qm-ink-soft);
+	--text-tertiary: var(--qm-ink-soft);
+	--text-tertiary-muted: #4a463b;
+	--text-tertiary-secondary: #4a463b;
+	--text-link: #7a3420;
+	--text-selection: rgba(69, 65, 56, 0.28);
+
+	--brand-primary: var(--or-signal);
+	--brand-secondary: var(--or-signal-hover);
+	--brand-primary-light: var(--or-signal);
+	--brand-primary-foreground: var(--or-signal);
+	--brand-primary-fill: var(--or-on-signal);
+	--brand-primary-light-fill: var(--or-on-signal);
+	--brand-tint: rgba(69, 65, 56, 0.16);
+	--brand-tint-hover: rgba(69, 65, 56, 0.26);
+	--brand-tint-border: var(--qm-line-strong);
+	--text-on-brand-primary: var(--or-on-signal);
+	--text-on-brand-primary-light: var(--or-on-signal);
+	--text-on-brand-tint: var(--qm-ink);
+
+	--button-primary-fill: var(--or-signal);
+	--button-primary-active-fill: var(--or-signal-hover);
+	--button-primary-text: var(--or-on-signal);
+	--button-secondary-fill: var(--qm-bar);
+	--button-secondary-active-fill: var(--qm-bar-dark);
+	--button-secondary-text: var(--qm-ink);
+	--button-secondary-active-text: var(--qm-ink);
+	--button-ghost-text: var(--qm-ink);
+	--button-danger-text: #f3eedb;
+	--interactive-muted: #857f6c;
+	--button-danger-fill: var(--qm-alert);
+	--button-danger-active-fill: #74291a;
+
+	--control-button-hover-bg: rgba(69, 65, 56, 0.14);
+	--control-button-active-bg: rgba(69, 65, 56, 0.2);
+	--control-button-danger-text: var(--qm-alert);
+	--control-button-danger-hover-bg: rgba(143, 53, 32, 0.16);
+
+	--status-online: #4f6b3c;
+	--status-idle: #94691a;
+	--status-dnd: var(--qm-alert);
+	--status-danger: var(--qm-alert);
+	--status-offline: #7d776a;
+
+	--markup-mention-text: var(--qm-ink);
+	--markup-mention-fill: rgba(69, 65, 56, 0.16);
+	--markup-mention-border: var(--qm-line-strong);
+	--markup-interactive-hover-text: var(--or-on-signal);
+	--markup-interactive-hover-fill: var(--or-signal);
+	--markup-everyone-text: var(--qm-ink);
+	--markup-everyone-fill: rgba(143, 53, 32, 0.16);
+	--markup-everyone-border: rgba(143, 53, 32, 0.5);
+
+	--settings-control-radius: 0px;
+	--scrollbar-thumb-bg: rgba(69, 65, 56, 0.42);
+	--scrollbar-thumb-bg-hover: rgba(69, 65, 56, 0.7);
+	--scrollbar-track-bg: transparent;
+
+	/* Square corners. Avatars stay round because they use --radius-full. */
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-2xl: 0px;
+	--footer-box-radius: 0px;
+	--media-border-radius: 0px;
+}
+
+body {
+	letter-spacing: 0.015em;
+}
+
+/* ---------------------------------------------------------------
+   ONE SHEET OF PAPER behind the whole window: a fine grid, darker
+   edges, and a faint instrument dial turning behind the chat.
+   --------------------------------------------------------------- */
+[data-flx="app.guilds-layout.guilds-layout"] {
+	--background-secondary: transparent;
+	--background-secondary-lighter: transparent;
+	--background-channel-header: transparent;
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+	background:
+		radial-gradient(ellipse 75% 80% at 55% 45%, transparent 55%, rgba(69, 65, 56, 0.16)),
+		repeating-linear-gradient(0deg, var(--qm-grid) 0 1px, transparent 1px 5px),
+		repeating-linear-gradient(90deg, var(--qm-grid) 0 1px, transparent 1px 5px),
+		var(--qm-paper) !important;
+}
+
+[data-flx="app.guilds-layout.guilds-layout"]::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	pointer-events: none;
+	width: 900px;
+	height: 900px;
+	right: -190px;
+	bottom: -330px;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 900' fill='none' stroke='%23454138'%3E%3Cg stroke-opacity='.13'%3E%3Ccircle cx='450' cy='450' r='440'/%3E%3Ccircle cx='450' cy='450' r='418' stroke-width='16' stroke-dasharray='1.5 16.74' stroke-opacity='.16'/%3E%3Ccircle cx='450' cy='450' r='396'/%3E%3Ccircle cx='450' cy='450' r='352' stroke-width='5' stroke-dasharray='368 184.6'/%3E%3Ccircle cx='450' cy='450' r='268'/%3E%3Ccircle cx='450' cy='450' r='256' stroke-dasharray='3 9'/%3E%3Cpath d='M450 54V182M450 718V846M54 450H182M718 450H846'/%3E%3Cpath d='M450 262 638 450 450 638 262 450Z'/%3E%3C/g%3E%3Cg fill='%23454138' fill-opacity='.16' stroke='none'%3E%3Cpath d='M443 175h14v14h-14zM443 711h14v14h-14zM175 443h14v14h-14zM711 443h14v14h-14z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-flx="app.guilds-layout.guilds-layout"] :is(
+	[data-flx="app.guilds-layout.content-container"],
+	[data-flx="app.guilds-layout.main-content"],
+	[data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"],
+	[data-flx="app.guilds-layout.guild-list.guild-list-scroll-container"],
+	[data-flx="app.outline-frame.frame"],
+	[data-flx^="app.guild-layout."],
+	[class*="DirectMessageLayout"],
+	[data-flx="channel.channel-layout.channel-layout-container"],
+	[data-flx="channel.channel-view.channel-view-scaffold.channel-grid"],
+	[data-flx="channel.channel-chat-layout.container"],
+	[data-flx="channel.member-list-container.member-list-container"],
+	[data-flx="channel.member-list-container.member-list-scroller"],
+	[data-flx="channel.channel-header.header-wrapper"],
+	[data-flx="app.channel-list-content.channel-list-scroller"],
+	[data-flx="app.native-drag-region.native-drag-region-inner.native-drag-region"]
+) {
+	background: transparent !important;
+}
+
+[data-flx="app.outline-frame.frame"],
+[data-flx="channel.member-list-container.member-list-container"] {
+	border-color: transparent !important;
+}
+
+/* ---- Server tiles ---- */
+html:root [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"],
+html:root [data-flx="app.sidebar-nav.fluxer-button.fluxer-button-icon"],
+html:root [data-flx="app.sidebar-nav.favorites-button.fluxer-button-icon"],
+html:root [data-flx="app.sidebar-nav.discovery-button.div--2"],
+html:root [data-flx="app.sidebar-nav.add-guild-button.div--2"],
+html:root [data-flx="app.sidebar-nav.download-button.div--2"] {
+	border-radius: 0 !important;
+	border: 0;
+	background-color: var(--qm-bar);
+	box-shadow: 3px 3px 0 rgba(69, 65, 56, 0.2);
+	color: var(--qm-ink);
+	font-weight: 700;
+}
+
+html:root [data-flx^="app.sidebar-nav."]:hover > * > [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"],
+html:root [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"][class*="guildIconSelected"] {
+	background-color: var(--or-signal);
+	color: var(--or-on-signal);
+}
+
+[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon-acronym"] {
+	border-radius: 0 !important;
+}
+
+[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-indicator-bar"],
+[data-flx="app.channel-item.unread-indicator"] {
+	border-radius: 0;
+	background-color: var(--or-signal);
+}
+
+[data-flx="ui.mention-badge.badge"] {
+	border-radius: 0;
+	background-color: var(--qm-alert);
+	color: #f3eedb;
+	font-weight: 700;
+}
+
+/* ---- The channel panel: a ruled double line down its side, and an ink banner ---- */
+[data-flx="app.guild-sidebar.guild-navbar"] {
+	padding: 12px 10px 0 4px;
+	background: transparent !important;
+}
+
+[data-flx="app.guild-header.header-wrapper"] {
+	background: var(--or-signal) !important;
+	--text-primary: var(--or-on-signal);
+	--text-tertiary: var(--or-on-signal);
+	--text-primary-muted: var(--or-on-signal);
+	--background-modifier-hover: transparent;
+}
+
+[data-flx="app.guild-header.guild-name"] {
+	font-size: 1.125rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+[data-flx="app.channel-list-content.channel-list-scroller-wrapper"] {
+	border: 0;
+	background:
+		linear-gradient(var(--qm-line-strong), var(--qm-line-strong)) 0 0 / 4px 100% no-repeat,
+		linear-gradient(var(--qm-line-strong), var(--qm-line-strong)) 7px 0 / 1px 100% no-repeat,
+		rgba(218, 213, 190, 0.5);
+	padding-inline-start: 8px;
+}
+
+/* ---------------------------------------------------------------
+   ROWS. Each one is a flat bar. Point at it and ink sweeps across
+   from the left, with a thin line above and below.
+   --------------------------------------------------------------- */
+html:root :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-settings-sidebar-item="true"],
+	[role="option"],
+	[role^="menuitem"]
+) {
+	border-radius: 0 !important;
+	background-image:
+		linear-gradient(var(--or-signal), var(--or-signal)),
+		linear-gradient(var(--or-signal), var(--or-signal)),
+		linear-gradient(var(--or-signal), var(--or-signal)) !important;
+	background-repeat: no-repeat !important;
+	background-position: 0 50%, 0 0, 0 100% !important;
+	background-size: 0 calc(100% - 6px), 0 1px, 0 1px !important;
+}
+
+html:root [data-flx="app.generic-channel-item.long-pressable.click"] {
+	background-color: rgba(174, 168, 142, 0.42) !important;
+	margin-block: 1px;
+}
+
+html:root :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-settings-sidebar-item="true"],
+	[role="option"],
+	[role^="menuitem"]
+):is(:hover, [data-highlighted], [data-focused], [class*="channelItemSelected"], [aria-selected="true"], [aria-current="page"]):not([aria-disabled="true"], [data-disabled]) {
+	--text-primary: var(--or-on-signal);
+	--text-secondary: var(--or-on-signal);
+	--text-tertiary: var(--or-on-signal);
+	--text-primary-muted: var(--or-on-signal);
+	--text-tertiary-muted: var(--or-on-signal);
+	--text-tertiary-secondary: var(--or-on-signal);
+	--surface-interactive-selected-color: var(--or-on-signal);
+	--control-button-danger-text: #f0b9a4;
+	--status-danger: #f0b9a4;
+	--status-online: #a9c48f;
+	background-color: transparent !important;
+	background-size: 100% calc(100% - 6px), 100% 1px, 100% 1px !important;
+	color: var(--or-on-signal) !important;
+}
+
+html:root :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-settings-sidebar-item="true"],
+	[role="option"],
+	[role^="menuitem"]
+):is(:hover, [data-highlighted], [class*="channelItemSelected"], [aria-selected="true"]):not([aria-disabled="true"]) :is(span, svg, p, div) {
+	color: inherit;
+}
+
+[data-flx="app.generic-channel-item.long-pressable.click"][class*="channelItemSelected"] {
+	font-weight: 700;
+}
+
+/* ---- Section labels: a square marker, then a line running off to the right ---- */
+[data-flx="app.channel-item-content.category-name"],
+[data-flx="channel.member-list-group-header"] {
+	display: flex;
+	align-items: center;
+	color: var(--qm-ink);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+[data-flx="app.channel-item-content.category-name"]::before,
+[data-flx="channel.member-list-group-header"]::before {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin-inline-end: 8px;
+	background: var(--or-signal);
+}
+
+[data-flx="app.channel-item-content.category-name"]::after,
+[data-flx="channel.member-list-group-header"]::after {
+	content: "";
+	flex: 1;
+	min-width: 12px;
+	height: 4px;
+	margin-inline: 10px 6px;
+	background:
+		linear-gradient(var(--qm-line-strong), var(--qm-line-strong)) 0 0 / 100% 1px no-repeat,
+		repeating-linear-gradient(90deg, var(--qm-line-strong) 0 1px, transparent 1px 9px);
+}
+
+/* ---- Chat ---- */
+[data-flx="channel.channel-header.header-wrapper"] {
+	border-bottom: 1px solid var(--qm-line-strong) !important;
+	box-shadow: 0 4px 0 -3px var(--qm-line);
+}
+
+[data-flx="channel.channel-header.channel-name--8"],
+[data-flx="app.settings-modal-header.title"] {
+	font-size: 1.25rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-shadow: 2px 2px 0 rgba(69, 65, 56, 0.22);
+}
+
+[data-flx="channel.message.article.alt-click"][data-flx-mentioned="true"] {
+	background: linear-gradient(90deg, rgba(69, 65, 56, 0.2), rgba(69, 65, 56, 0.05)) !important;
+}
+
+[data-flx="channel.message.article.alt-click"][data-flx-mentioned="true"]::before {
+	width: 4px;
+	background-color: var(--qm-alert) !important;
+}
+
+[data-flx="channel.lexical-channel-textarea-content.textarea-outer"],
+[data-flx="channel.message-search-bar.message-search-bar.input-container"],
+[data-flx="app.user-area.user-area-inner.section"] {
+	border-radius: 0;
+	border: 1px solid var(--qm-line-strong);
+	background: var(--qm-sheet);
+	box-shadow: 4px 4px 0 rgba(69, 65, 56, 0.16);
+}
+
+[data-flx="channel.lexical-channel-textarea-content.textarea-outer"]:focus-within {
+	border-color: var(--or-signal);
+}
+
+[data-flx="channel.message-reactions.message-reaction-item.reaction-button.click"],
+[data-flx="channel.message-reactions.message-reaction-item.div--3"] {
+	border-radius: 0;
+}
+
+/* Role colors are picked for dark backgrounds, so names are printed darker here. */
+[data-flx^="channel.message-username."],
+[data-flx="channel.member-list-item.name"] {
+	filter: brightness(0.42) saturate(1.35);
+}
+
+html:root [data-flx="channel.member-list-item.focus-ring-wrapper"]:hover [data-flx="channel.member-list-item.name"] {
+	color: var(--or-on-signal) !important;
+	filter: none;
+}
+
+[data-flx="messaging.markdown.renderers.mention-label.span"],
+[data-flx^="messaging.markdown.renderers.mention-"] {
+	color: var(--qm-ink) !important;
+}
+
+[data-flx^="channel.timestamp-with-tooltip."] {
+	color: var(--qm-ink-soft) !important;
+}
+
+/* Code sits on an ink block, so its colors stay readable. */
+html:root :is(pre, [class*="codeContainer"], [class*="codeBlock"]):not(code) {
+	border-color: var(--or-signal) !important;
+	background: #2b2922 !important;
+	color: #e4dfc8;
+	--text-primary: #e4dfc8;
+	--text-secondary: #e4dfc8;
+	--text-tertiary: #cfcab2;
+}
+
+html:root pre code {
+	color: #e4dfc8 !important;
+}
+
+html.theme-light:root pre code * {
+	color: inherit !important;
+}
+
+html:root [role="switch"][data-state="unchecked"] {
+	background-color: #857f6c !important;
+}
+
+/* The notice strip across the top. */
+[data-flx="app.guilds-layout.nagbar-stack"] {
+	background: var(--or-signal) !important;
+}
+
+[data-flx="ui.keybind-hint.keybind-hint.key-symbol"] {
+	color: var(--qm-ink) !important;
+}
+
+/* ---- Settings, menus and tooltips ---- */
+[data-flx="user.user-settings-modal.modal-root"],
+[data-flx^="app.settings-modal-layout.settings-modal-desktop-"],
+[data-flx^="app.settings-modal-layout.settings-modal-sidebar-sub-item"],
+[class*="ContextMenu"],
+[class*="Autocomplete"],
+[class*="ExpressionPicker"],
+[class*="TextInput"],
+[class*="DMFriendsView"],
+[class*="Button.module__button"]:not([class*="Switch"]),
+[class*="Tooltip"],
+[data-flx="user.user-settings-modal.modal-root"] :is(input:not([type="radio"], [type="range"]), textarea, [class*="Input"], [class*="Select"], [class*="ombobox"]):not([class*="Switch"], [class*="Slider"], [class*="vatar"]) {
+	border-radius: 0 !important;
+}
+
+[data-flx="app.settings-modal-layout.settings-modal-desktop-content-component.desktop-content"] [data-flx="app.native-drag-region.native-drag-region-inner.native-drag-region"] {
+	border-radius: 0;
+	background: var(--or-signal) !important;
+	--text-primary: var(--or-on-signal);
+	--text-secondary: var(--or-on-signal);
+	--text-tertiary: var(--or-on-signal);
+}
+
+[data-flx="app.settings-modal-layout.settings-modal-desktop-content-component.desktop-content"] [data-flx="app.settings-modal-header.title"] {
+	text-shadow: none;
+}
+
+html:root [data-flx="channel.channel-header.header-right-section"] button,
+html:root [data-flx="channel.channel-chat-layout.textarea-area"] button,
+html:root [data-flx^="app.user-area.user-area-inner."] {
+	border-radius: 0;
+}
+
+/* ---- Motion. Off when Fluxer's reduced motion setting is on ---- */
+@keyframes qm-turn {
+	to { transform: rotate(360deg); }
+}
+
+html:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::before {
+	animation: qm-turn var(--qm-turn) linear infinite paused;
+}
+
+html.window-focused:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::before {
+	animation-play-state: var(--qm-motion);
+}
+
+html:root:not(.reduced-motion) :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-settings-sidebar-item="true"],
+	[role="option"],
+	[role^="menuitem"]
+):is(:hover, [data-highlighted]) {
+	transition: background-size var(--qm-sweep) cubic-bezier(0.2, 0.8, 0.2, 1), color 90ms linear !important;
+}
+
+/* ---- Calls ----
+   Fluxer writes in white during a call, so the call itself becomes a
+   dark ink panel while the chat below stays on paper. */
+html:root:root:root {
+	--voice-call-canvas: #37342c;
+	--voice-surface-0: #37342c;
+	--voice-surface-1: #454138;
+	--voice-surface-2: #504b41;
+	--voice-surface-3: #5a5548;
+	--voice-surface-4: #666052;
+	--voice-hud-button-bg: #454138;
+	--voice-hud-button-bg-hover: #5a5548;
+	--voice-hud-material-border: rgb(228 223 200 / 0.3);
+}
+
+[data-flx="app.guilds-layout.guilds-layout"] :is(
+	[data-flx="channel.channel-view.dm-channel-view.voice-active-header-wrapper"],
+	[data-flx="channel.channel-view.dm-channel-view.compact-call-wrapper"],
+	[data-flx="channel.channel-view.channel-compact-call-surface.compact-call-wrapper"]
+) {
+	background-color: #37342c !important;
+}
+
+[data-flx="app.guilds-layout.guilds-layout"] :is(
+	[data-flx="channel.channel-view.dm-channel-view.div--6"],
+	[data-flx="channel.channel-view.channel-view-scaffold.channel-grid"],
+	[data-flx="channel.channel-view.channel-view-scaffold.content-grid"]
+) {
+	background-color: transparent !important;
+}
+
+[data-flx="channel.channel-view.dm-channel-view.voice-active-header-wrapper"] [data-flx="channel.message-search-bar.message-search-bar.input-container"] {
+	border-color: rgba(228, 223, 200, 0.4);
+	background: #454138;
+	box-shadow: none;
+}
+
+[data-flx="channel.channel-view.dm-channel-view.voice-active-header-wrapper"] [data-flx^="channel.channel-header.channel-name"] {
+	text-shadow: none;
+}
