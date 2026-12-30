@@ -10,6 +10,8 @@ FROM ghcr.io/fluxerapp/fluxer:${FLUXER_VERSION}
 ARG SOURCE_URL
 LABEL org.opencontainers.image.source="${SOURCE_URL}"
 
-COPY app/static/ /opt/fluxer/current/app/static/
+USER root
 RUN rm -rf /opt/fluxer/current/api/dist
-COPY api/dist/ /opt/fluxer/current/api/dist/
+COPY --chown=65532:65532 app/static/ /opt/fluxer/current/app/static/
+COPY --chown=65532:65532 api/dist/ /opt/fluxer/current/api/dist/
+USER 65532:65532
