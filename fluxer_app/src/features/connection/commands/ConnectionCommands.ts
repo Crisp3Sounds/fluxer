@@ -12,7 +12,8 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import {handleAccountLimitedError} from '@app/features/user/utils/AccountLimitUtils';
-import type {ConnectionType} from '@fluxer/constants/src/ConnectionConstants';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
+import {type ConnectionType, ConnectionTypes} from '@fluxer/constants/src/ConnectionConstants';
 import type {BlueskyAuthorizeResponse} from '@fluxer/schema/src/domains/connection/BlueskyOAuthSchemas';
 import type {
 	ConnectionListResponse,
@@ -32,6 +33,8 @@ const FAILED_TO_INITIATE_CONNECTION_DESCRIPTOR = msg({
 	message: "Couldn't start the connection",
 	comment: 'Toast error shown when creating a new account connection fails.',
 });
+const LINKS_NOT_SUPPORTED_MESSAGE =
+	"This server can't save profile links yet. The person who runs it needs to update it first.";
 const FAILED_TO_START_AUTHORISATION_DESCRIPTOR = msg({
 	message: "Couldn't start {providerName} authorization",
 	comment:
@@ -138,6 +141,15 @@ export async function initiateConnection(
 		return response.body;
 	} catch (error) {
 		logger.error(`Failed to initiate connection ${type}/${identifier}:`, error);
+		// The app already checked the link, so a server that rejects the form doesn't know this kind of connection.
+		if (type === ConnectionTypes.LINK && FailureInspect.failureCode(error) === APIErrorCodes.INVALID_FORM_BODY) {
+			showGenericErrorModal({
+				title: () => i18n._(SOMETHING_WENT_WRONG_DESCRIPTOR),
+				message: () => LINKS_NOT_SUPPORTED_MESSAGE,
+				dataFlx: 'connection.commands.links-not-supported-modal',
+			});
+			throw error;
+		}
 		showErrorModal(i18n, error, FAILED_TO_INITIATE_CONNECTION_DESCRIPTOR);
 		throw error;
 	}

@@ -54,11 +54,15 @@ export class ConnectionService {
 		return {};
 	}
 
-	private assertConnectionTypeCanBeCreated(type: ConnectionType): void {
+	private assertConnectionTypeCanBeCreated(type: ConnectionType, identifier: string): void {
 		if (type === ConnectionTypes.BLUESKY) {
 			throw new BlueskyOAuthNotEnabledError();
 		}
 		if (type !== ConnectionTypes.DOMAIN && type !== ConnectionTypes.LINK) {
+			throw new ConnectionInvalidTypeError();
+		}
+		// A link service's id is a valid identifier too, but it's no domain to go and check.
+		if ((type === ConnectionTypes.LINK) !== (findLinkConnectionProvider(identifier) !== null)) {
 			throw new ConnectionInvalidTypeError();
 		}
 	}
@@ -82,7 +86,7 @@ export class ConnectionService {
 		type: ConnectionType,
 		identifier: string,
 	): Promise<void> {
-		this.assertConnectionTypeCanBeCreated(type);
+		this.assertConnectionTypeCanBeCreated(type, identifier);
 		await this.requireAvailableConnectionSlot(userId);
 		await this.assertConnectionDoesNotExist(userId, type, identifier);
 	}

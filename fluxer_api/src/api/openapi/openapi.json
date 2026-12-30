@@ -35818,13 +35818,21 @@
 				"type": "object",
 				"properties": {
 					"type": {"description": "The type of connection to create", "$ref": "#/components/schemas/ConnectionType"},
-					"identifier": {"type": "string", "description": "The connection identifier (handle, domain or built-in link provider id)"},
+					"identifier": {
+						"type": "string",
+						"description": "The connection identifier (handle, domain or built-in link provider id)"
+					},
 					"visibility_flags": {
 						"description": "Bitfield controlling who can see this connection",
 						"$ref": "#/components/schemas/Int32Type"
 					},
-					"link_name": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Display name for a built-in link connection"},
-					"link_url": {"type": "string", "format": "uri", "description": "Profile link for a built-in link connection"}
+					"link_name": {
+						"description": "Display name for a built-in link connection",
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 80
+					},
+					"link_url": {"description": "Profile link for a built-in link connection", "type": "string", "format": "uri"}
 				},
 				"required": ["type", "identifier"]
 			},

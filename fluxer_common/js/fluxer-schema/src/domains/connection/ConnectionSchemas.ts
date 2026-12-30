@@ -4,14 +4,16 @@ import {
 	ConnectionTypes,
 	ConnectionVisibilityFlags,
 	ConnectionVisibilityFlagsDescriptions,
+	findLinkConnectionProvider,
 } from '@fluxer/constants/src/ConnectionConstants';
+import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {
 	createBitflagInt32Type,
 	createNamedStringLiteralUnion,
 	Int32Type,
 	withOpenApiType,
 } from '@fluxer/schema/src/primitives/SchemaPrimitives';
-import {HostnameType} from '@fluxer/schema/src/primitives/UrlValidators';
+import {isFqdnHostname} from '@fluxer/schema/src/primitives/UrlValidators';
 import {z} from 'zod';
 
 const ConnectionTypeSchema = withOpenApiType(
@@ -70,9 +72,20 @@ export const VerifyAndCreateConnectionRequest = z.object({
 
 export type VerifyAndCreateConnectionRequest = z.infer<typeof VerifyAndCreateConnectionRequest>;
 
+/** A handle or domain, or the id of a built-in link service, which has no dot in it. */
+const ConnectionIdentifierType = z
+	.string()
+	.overwrite((value) => value.trim().toLowerCase().replace(/\.$/u, ''))
+	.refine(
+		(value) => isFqdnHostname(value) || findLinkConnectionProvider(value) !== null,
+		ValidationErrorCodes.INVALID_FORMAT,
+	);
+
 export const CreateConnectionRequest = z.object({
 	type: ConnectionTypeSchema.describe('The type of connection to create'),
-	identifier: HostnameType.describe('The connection identifier (handle, domain or built-in link provider id)'),
+	identifier: ConnectionIdentifierType.describe(
+		'The connection identifier (handle, domain or built-in link provider id)',
+	),
 	visibility_flags: Int32Type.optional().describe('Bitfield controlling who can see this connection'),
 	link_name: z.string().min(1).max(80).optional().describe('Display name for a built-in link connection'),
 	link_url: z.string().url().optional().describe('Profile link for a built-in link connection'),
