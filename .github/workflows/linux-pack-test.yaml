@@ -1,0 +1,29 @@
+name: linux pack test
+on:
+  push:
+    branches: [linux-pack-test]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: linux-app
+          path: ${{ runner.temp }}/linux
+          run-id: 52655960986
+          github-token: ${{ github.token }}
+      - name: Install Flatpak tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils ostree
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub \
+            org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.electronjs.Electron2.BaseApp//25.08
+      - name: Make the Flatpak
+        run: |
+          tools/mods/explain-failure.sh sudo tools/mods/make-flatpak.sh 2026.1230.137 "$RUNNER_TEMP"/linux/*.tar.gz "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak"
