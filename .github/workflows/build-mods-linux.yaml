@@ -2,10 +2,16 @@ name: build mods (linux)
 
 # Builds this fork's whole desktop app for Linux x64 as one installable Flatpak, and puts it in the "Fluxer Mods for
 # Linux" release, replacing the last one. Needed for changes to the desktop app itself; people who have it get interface
-# changes from Settings > Builds. The steps follow build-desktop.yaml without its installers and update feeds.
+# changes from Settings > Builds. The steps follow build-desktop.yaml without its installers and update feeds. Runs by
+# itself when the Linux packaging changes.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-mods-linux.yaml
+      - tools/mods/make-flatpak.sh
 
 permissions:
   contents: read
@@ -199,16 +205,18 @@ jobs:
           path: ${{ runner.temp }}/linux
 
       - name: Install Flatpak tools
+        # librsvg2-common lets the packer read the app's SVG icon.
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils ostree
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils ostree librsvg2-common
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak install -y --noninteractive flathub \
             org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.electronjs.Electron2.BaseApp//25.08
 
       - name: Make the Flatpak
         run: |
-          sudo tools/mods/make-flatpak.sh "$VERSION" "$RUNNER_TEMP"/linux/*.tar.gz "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak"
+          tools/mods/explain-failure.sh sudo tools/mods/make-flatpak.sh "$VERSION" \
+            "$RUNNER_TEMP"/linux/*.tar.gz "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak"
           sudo chown "$USER" "$RUNNER_TEMP/fluxer-mods-linux-x64.flatpak"
 
       # A release of its own, because the Builds page releases are cleaned up as new ones arrive.
